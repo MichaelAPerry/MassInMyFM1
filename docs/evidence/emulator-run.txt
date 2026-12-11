@@ -1,0 +1,22 @@
+fm1-emu: 585728 bytes at 0x02000000, entry 0x02000120, ram 1048576 bytes at 0x01c00000
+stopped after 535200000 instructions (step limit, hist top-12 of 306 classes):
+last executed pcs:
+0x2005c92 -> 0x2005c96 -> 0x2005c8c -> 0x2005c90 -> 0x2005c92 -> 0x2005c96 -> 0x2005c8c -> 0x2005c90 -> 0x2005c92 -> 0x2005c96 -> 0x2005c8c -> 0x2005c90
+pc histogram top-8:
+  0x020097b6  22372778
+  0x020097b8  22372778
+  0x020097b4  22372759
+  0x020097b0  22372747
+  0x02007450  11250000
+  0x02007454  11250000
+  0x02007456  11250000
+  0x02000e4e  6359629
+cpu0: 10.1% in an ISR, 0.3% nested (25.0 M ISR instructions per emulated s)
+time 2230 ms, 20797 interrupts, 357 audio halves (91392 samples)
+interrupts by source: c0 irq 63 x20444, c0 irq 11 x353
+wav: salve-regina.wav (2.07 s)
+lcd frames=17 inverted=true display_on=true
+36 unknown MMIO accesses at 3 addresses (bring-up list, first 24):
+  read  @ 0x000100c0 first value=0x00000000 x1
+  read  @ 0x00040200 first value=0x00000000 x21
+  write @ 0x00040200 first value=0x00000000 x14

@@ -9,9 +9,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
+import unicodedata
 
 # c4: c at F4, and steps of the F diatonic mode through j = F5.
-MIDI = dict(zip("cdefghij", (65, 67, 69, 70, 72, 74, 76, 77)))
+MIDI = dict(zip("cdefghijk", (65, 67, 69, 70, 72, 74, 76, 77, 79)))
 NOTE_TICKS = 32
 GATE_TICKS = 28
 
@@ -43,37 +44,41 @@ def convert(text: str) -> tuple[list[tuple[int,int,int,int,int]], int]:
             tick += 16
             continue
         clean = re.sub(r"\[[^]]*\]", "", group)
-        # Check for accidentals, key changes, and special glyphs not modeled.
-        if any(x in clean for x in ("x","y","#")):
+        # In this corpus the only accidental is i-flat. The marker itself
+        # has no duration. Each affected note group explicitly marks it.
+        flat = "ix" in clean
+        clean = clean.replace("ix", "")
+        if re.search(r"[xy#]", clean):
             raise ValueError(f"unsupported accidental/glyph in {group!r}")
-        pitches = [c for c in clean if c in MIDI]
-        # Markup that looks like a note but is part of an editorial instruction
-        # must be parsed manually rather than passed through this importer.
-        for ch in pitches:
-            events.append((tick,MIDI[ch],100,1,0))
-            events.append((tick+GATE_TICKS,MIDI[ch],0,0,0))
+        for ch in clean:
+            if ch not in MIDI:
+                continue
+            note = MIDI[ch] - (flat and ch == "i")
+            events.append((tick,note,100,1,0))
+            events.append((tick+GATE_TICKS,note,0,0,0))
             tick += NOTE_TICKS
     if not events or tick > 65000:
         raise ValueError("empty or oversized chant")
     return sorted(events, key=lambda e:(e[0],e[3],e[1])), tick+32
 
 
-def header(events: list[tuple[int,int,int,int,int]], end: int) -> str:
+def header(events: list[tuple[int,int,int,int,int]], end: int, symbol="salve_regina", source="ID 18969, Salve Regina simple tone") -> str:
     lines = [
         "/* SPDX-License-Identifier: CC0-1.0 */",
-        "/* Generated from GregoBase ID 18969, Salve Regina simple tone.",
+        f"/* Generated from GregoBase {source}.",
         " * Equal-note timing is a MISSA editorial rendering; see source metadata.",
         " * DO NOT edit by hand: tools/gabc_to_events.py */",
         "#pragma once",
         '#include "music_engine.h"',
-        "static const missa_event missa_salve_regina[] = {"
+        f"static const missa_event missa_{symbol}[] = {{"
     ]
     for tick,note,vel,on,part in events:
         lines.append(f"    {{{tick},{note},{vel},{on},{part}}},")
+    macro = "SALVE" if symbol == "salve_regina" else symbol.upper()
     lines.extend((
         "};",
-        f"#define MISSA_SALVE_END {end}u",
-        "#define MISSA_SALVE_COUNT ((uint16_t)(sizeof missa_salve_regina / sizeof missa_salve_regina[0]))",
+        f"#define MISSA_{macro}_END {end}u",
+        f"#define MISSA_{macro}_COUNT ((uint16_t)(sizeof missa_{symbol} / sizeof missa_{symbol}[0]))",
         "",
     ))
     return "\n".join(lines)
@@ -84,15 +89,23 @@ def main() -> None:
     ap.add_argument("source",type=Path)
     ap.add_argument("output",type=Path)
     ap.add_argument("--check",action="store_true",help="assert output is up to date without writing")
+    ap.add_argument("--symbol", default="salve_regina", choices=("salve_regina", "alma", "ave_regina", "regina_caeli"))
     args=ap.parse_args()
-    events,end=convert(args.source.read_text(encoding="utf-8"))
-    result=header(events,end)
+    text = args.source.read_text(encoding="utf-8")
+    events, end = convert(text)
+    title = re.search(r"^name:\s*(.*?);", text, re.MULTILINE)[1]
+    if args.symbol == "salve_regina":
+        result = header(events, end)
+    else:
+        source_id = args.source.stem.rsplit("-", 1)[1]
+        source = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+        result = header(events, end, args.symbol, f"ID {source_id}, {source}")
     if args.check:
         if args.output.read_text(encoding="utf-8") != result:
             raise SystemExit("generated chant header is stale")
     else:
         args.output.write_text(result,encoding="utf-8")
-    print(f"Salve Regina: {len(events)//2} notes, {end} ticks")
+    print(f"{title}: {len(events)//2} notes, {end} ticks")
 
 
 if __name__=="__main__":

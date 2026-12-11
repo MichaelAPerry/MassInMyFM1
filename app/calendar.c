@@ -123,3 +123,52 @@ missa_observance missa_calendar(int year, int month, int day,
     }
     return result;
 }
+
+#include "us_calendar.h"
+
+unsigned missa_calendar_weekday(int year, int month, int day)
+{
+    return (unsigned)(calendar_day(year, month, day) % 7);
+}
+
+static unsigned us_first(int year, int month, int day)
+{
+    unsigned count = sizeof us_days / sizeof *us_days;
+    if (year < 2026 || year > 2030) return count;
+    unsigned key = (unsigned)((year - 2026) * 372 + (month - 1) * 31 + day - 1);
+    unsigned first = 0, end = count;
+    while (first < end) {
+        unsigned mid = first + (end - first) / 2;
+        if (us_days[mid].day < key) first = mid + 1;
+        else end = mid;
+    }
+    return first < count && us_days[first].day == key ? first : count;
+}
+
+unsigned missa_calendar_choices(int year, int month, int day)
+{
+    unsigned first = us_first(year, month, day), end = first;
+    unsigned count = sizeof us_days / sizeof *us_days;
+    while (end < count && us_days[end].day == us_days[first].day) ++end;
+    return end == first ? 1 : end - first;
+}
+
+missa_observance missa_calendar_choice(int year, int month, int day,
+                                      unsigned choice, bool all_souls_black)
+{
+    static const char *const ranks[] = {"Weekday", "Commemoration", "Optional Memorial",
+        "Memorial", "Feast", "Feast", "Solemnity", "Solemnity", "Sunday",
+        "Triduum", "U.S. Observance", "Day of Prayer"};
+    missa_observance result = missa_calendar(year, month, day, false, all_souls_black);
+    unsigned first = us_first(year, month, day);
+    if (first == sizeof us_days / sizeof *us_days) return result;
+    /* Keep the established labels for major days, including Triduum and rose Sundays. */
+    if (!choice && result.name != result.rank) return result;
+    unsigned count = missa_calendar_choices(year, month, day);
+    unsigned selected = first + choice % count;
+    unsigned grade = us_days[selected].grade;
+    result.name = us_days[selected].name;
+    result.rank = ranks[grade];
+    result.color = (missa_color)us_days[selected].color;
+    return result;
+}

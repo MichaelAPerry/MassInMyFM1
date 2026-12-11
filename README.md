@@ -1,40 +1,46 @@
-# MISSA — Mass in a Box
+# MISSA
 
-A Roman Catholic musical prayerbook, devotional Rosary companion, and tiny sacred-music instrument for the M-VAVE FM-1.
+A Roman Catholic musical prayerbook for the M-VAVE FM-1. Follow the
+liturgical calendar, pray the Rosary at your own pace, or play one of
+the Marian antiphons and a four-part hymn.
 
-**Status:** FM-1 host simulator builds and scripted audio/navigation tests pass. **Not yet device-tested or released as an installable firmware image.** Developed on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0 upstream).
+<p>
+<img src="docs/screens/missa.png" width="200" alt="Altar beneath the violet rose window">
+<img src="docs/screens/calendarium.png" width="200" alt="Saint Martin de Porres in Calendarium">
+<img src="docs/screens/cantus-hymn.png" width="200" alt="Four staves for Holy God, We Praise Thy Name">
+<img src="docs/screens/rosarium-decade.png" width="200" alt="The first Luminous Mystery with its current bead lit">
+</p>
 
-## Current modes
+**Development status.** The JieLi build produces an installable firmware
+package. The package runs in the FM-1 emulator with a documented audio
+PLL setup. The USB updater and audio on a physical FM-1 still need an
+owner test. [Build and verification results](REPORT-DONE.md)
 
-- **Missa** — a parish board and altar with the day's observance, rank and liturgical colour. The Order-of-Mass music list remains unfinished.
-- **Calendarium** — the selected date, season, liturgical colour and Lectionary cycles. OCT +/− changes the date. EDIT on All Souls switches between violet and black for the session.
-- **Cantus** — *Salve Regina* (simple tone, Gregorian chant) and *Holy God, We Praise Thy Name* (GROSSER GOTT in four parts). A four-line staff follows the notes during playback. Organ, choir and bell timbres, tempo, pause/stop, and SATB part isolation are available.
-- **Rosarium** — a five-decade rosary with the current bead and prayer shown. EDIT changes the mystery set. PLAY moves forward and SEQ moves back. SAVE keeps the selected date and Rosary position.
+- **Missa** shows the selected day’s observance and rank with a static altar scene.
+- **Calendarium** covers the U.S. national calendar from 2026 through 2030,
+  including optional memorials and alternative observances. Set the date
+  with OCT− / OCT+ or with SELECT in Calendarium.
+- **Cantus** plays *Salve Regina*, *Alma Redemptoris Mater*,
+  *Ave Regina Caelorum*, *Regina Caeli*, and *Holy God, We Praise Thy Name*.
+  Play with organ, choir or bell timbres, and select any voice of the hymn.
+- **Rosarium** follows all four mystery sets and lights the current bead.
+  Open the prayer text with GLO. Press SAVE to keep your place and settings.
 
-SEL cycles the modes and HOME returns to Missa. To generate the [240×240 screen previews](docs/screens/), run `make -C tools/preview`.
+[Manual](docs/MANUAL.md) · [Controls](docs/CONTROLS.md) · [Install and restore V15](docs/INSTALL.md) · [Licensing](LICENSING.md)
 
-## Sources and license
-
-Both musical works are identifiable historical compositions, not generative imitations. The Salve Regina transcription is CC0 from [GregoBase](https://gregobase.selapa.net/chant.php?id=18969), but its timing is currently an **editorial equal-note adaptation** rather than an authoritative chant-rhythm reconstruction. GROSSER GOTT uses a historic public-domain four-part setting derived from printed/historical music data and identified in [the Open Hymnal/Church Posting source](https://churchposting.com/hymns/holy-god-we-praise-thy-name/). See [docs/MUSIC.md](docs/MUSIC.md) for full provenance and limitations.
-
-## Repository
-
-- `app/` — native FM-1 C app, audio engine, symbolic scores, tiny UI, Rosary step logic.
-- `missa/` — portable Catholic reference calendar and Rosary models.
-- `data/chants/`, `data/hymns/` — traceable symbolic source notation and metadata.
-- `tools/` — deterministic score compilers; do not parse XML/GABC on the device.
-- `tests/` — C/Python unit suites and scripted FM-1 host emulator interaction tests.
-- `docs/MUSIC.md` — music features, provenance, timing choices and controls.
-- `docs/BUILD.md` — host framework and installation caveats.
-
-## Run reference tests
+## Build and test
 
 ```sh
 make -C tests
+make -C tools/preview
+native/build.sh
 ```
 
-CI workflows: [reference tests](.github/workflows/tests.yml), [FM-1 host simulator and scripted audio test](.github/workflows/host.yml).
+The device build needs the JieLi toolchain, AC79 SDK and Pillow.
+The package, application binary, firmware metadata and checksums land in
+`build/`. Run `native/build.sh --host` for the upstream host simulator.
+See [BUILD.md](docs/BUILD.md) for setup.
 
-## Scope and safety
-
-Designed for prayer, listening and liturgical study, never to simulate the Eucharist or substitute for attendance at Mass. Current U.S. Catholic calendar rules are incomplete and provisional. There is no assumed battery-backed RTC; users manually select the date. Physical FM-1 validation, toolchain build, formal licensing audit and installable release are outstanding.
+MISSA is for private prayer, listening and liturgical study. The altar
+scene is static. The calendar uses national U.S. observances and the
+Sunday Ascension convention. [Calendar scope and sources](docs/RESEARCH-CALENDAR.md)

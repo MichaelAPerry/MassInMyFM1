@@ -1,0 +1,13 @@
+wait 700
+shot missa.png
+tap SEL
+wait 100
+shot calendarium.png
+tap SEL
+wait 100
+shot cantus.png
+tap SEL
+wait 100
+tap PLAY
+wait 100
+shot rosarium.png

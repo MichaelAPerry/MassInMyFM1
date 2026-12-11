@@ -23,23 +23,35 @@
 - Compiler: `tools/parts_to_events.py` to `app/holy_god_score.h`.
 - **Not** a mandated proper chant for every Mass. It is an optional traditional hymn.
 
+### Three seasonal Marian antiphons
+
+| Score | GregoBase CC0 transcription | Printed source for this transcription |
+| --- | --- | --- |
+| Alma Redemptoris Mater, simple tone | [1851](https://gregobase.selapa.net/chant.php?id=1851) | *Liber Usualis*, 1961, p. 277 |
+| Ave Regina Caelorum, simple tone | [2153](https://gregobase.selapa.net/chant.php?id=2153) | *Liber Usualis*, 1961, p. 278 |
+| Regina Caeli, simple tone | [2290](https://gregobase.selapa.net/chant.php?id=2290) | *Liber Usualis*, 1961, p. 278 |
+
+Andrew Hinkley transcribed the three entries. The firmware plays the
+historic melody from each CC0 transcription with the same equal-note
+timing and phrase pauses as Salve Regina. The source GABC and generated
+headers are checked by `make -C tests`.
+[GregoBase licence and attribution](https://gregobase.selapa.net/?page_id=2)
+
+In Cantus, EDIT selects Alma Redemptoris Mater from Advent through February 2,
+Ave Regina Caelorum after February 2 through the Triduum, Regina Caeli in
+Easter Time, and Salve Regina otherwise. This is a devotional suggestion.
+[CMAA traditional seasonal usage](https://churchmusicassociation.org/schola/)
+
 ## Playback architecture
 
 `app/music_engine.h`: bounded eight-voice synthesizer event scheduler. Score represents absolute time in ticks (96 quarter-note ticks), MIDI pitch, velocity, note-on/off, and independent part. Playback is sample-clock-based at 44,100 Hz. At equal ticks, note-offs are processed before note-ons; notes are silenced on stop and score end. Voice stealing is deterministic when all eight voices are occupied.
 
 `app/app.c`: three synthetic timbral options (organ-like additive, vowel-like, bell-like additive). These are lightweight electronic approximations, not sampled organ pipes, natural choir voices, or sung syllables. The system supports live keyboard playing while a score is active (currently one simultaneous live key).
 
-## FM-1 controls (Cantus)
+## FM-1 controls
 
-- `SEL`: cycle the four modes
-- `K1` encoder: choose Salve Regina / Holy God / engineering demo **while stopped**
-- `PLAY`: start or pause/resume
-- `REC`: stop and silence score voices
-- `PRESET` encoder: choose all parts or individual S/A/T/B **while stopped**; for chant, all/melody
-- `ALGO` encoder: change tempo before playback (40–200 BPM)
-- `FX`: change synthesizer timbre during playback
-- FM-1 keyboard: play a live electronic tone alongside music
-- `SAVE`: save settings (the current score and tempo are not yet persistent)
+See [the manual](MANUAL.md#cantus) and [full button map](CONTROLS.md).
+SAVE stores the selected score, part, tempo and timbre.
 
 ## Reproduce and test
 
@@ -52,11 +64,10 @@ cc -std=c99 -Wall -Wextra -Werror tests/music_c.c -o /tmp/missa-music && /tmp/mi
 
 Firmware host compilation and scripted audio/navigation tests run through GitHub Actions: `.github/workflows/host.yml` using the external `charlesvestal/fm1-base` host target.
 
-## Next steps / limits
+## In the recordings
 
-1. Obtain device SDK/toolchain, build and inspect a `.fwsc` package; no device firmware package or physical flash test has been performed.
-2. Verify the chant event transcription note-by-note against the historical staff, then implement richer neume phrasing and flexible rests.
-3. Reconcile the exact SATB 1869 harmonization against a printed historical source; add regression checks against an independently imported MIDI/XML.
-4. Implement user volume mixer/attack-release per voice and check real-device CPU/audio budgets.
-5. Add licensed/verified Mass ordinary settings, day-to-score mapping, and the full U.S. liturgical calendar.
-6. Bring a complete responsive Rosary prayer engine and saved mystery-set selection onto the device, not just the host reference and current prayer-label counter.
+The sound check uses actual score playback through fm1-base’s host audio
+path. The emulator provides a second recording from the packaged firmware.
+See [the audio notes](evidence/README.md) for levels and method. Chant
+phrasing and an independent comparison against the historical four-part
+printing remain open. Hardware listening is pending.

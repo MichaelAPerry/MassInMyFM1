@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install · MISSA</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><a href="./">MISSA</a><nav aria-label="Main"><a href="guide.html">Guide</a><a href="install.html" aria-current="page">Install</a></nav></header>
+<main>
+<h1>Install MISSA</h1>
+<p>Build <code>missa.fwsc</code> with <code>native/build.sh</code> or use a package from the releases page when available. Back up your FM-1 first. Physical FM-1 testing is pending.</p>
+<p>Open this page in Chrome or Edge over HTTPS or localhost. Connect one FM-1 directly with a USB data cable and close other MIDI apps. Allow MIDI SysEx when the browser asks. Keep the cable connected while writing.</p>
+<section>
+<h2>Install a package</h2>
+<label for="missa-file">MISSA .fwsc</label><input id="missa-file" type="file" accept=".fwsc">
+<p><button id="missa-go" disabled>Install MISSA</button></p>
+</section>
+<section>
+<h2>Return to stock V15</h2>
+<p>Download the original <code>FM-1.fwsc</code> and choose it below. Its SHA-256 is checked before the restore button becomes available. <a href="https://www.m-vave.com/download">M-VAVE downloads</a></p>
+<label for="stock-file">Official V15 .fwsc</label><input id="stock-file" type="file" accept=".fwsc">
+<p><button id="stock-go" disabled>Restore V15</button></p>
+</section>
+<section aria-label="Update progress">
+<progress id="progress" max="100" value="0" aria-label="Firmware update progress"></progress>
+<p id="status" role="status"></p>
+<details><summary>Installer log</summary><pre id="log"></pre></details>
+</section>
+<h2>USB rescue</h2>
+<p>Hold OCT− while switching on. Select a working package and try the install again with the FM-1 in USB rescue mode.</p>
+</main>
+<footer>The Web MIDI installer uses Felucca’s GPL-3.0-only updater by Leo Kuroshita. <a href="https://github.com/MichaelAPerry/MassInMyFM1">Source</a></footer>
+<script type="module" src="js/install.js"></script>
+</body>
+</html>

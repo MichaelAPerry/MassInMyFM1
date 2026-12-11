@@ -40,7 +40,30 @@ Lower numbers take precedence. Norm 5 governs ordinary Sunday transfers. Under n
 
 The fixture uses civil years and cites the PDF page for each date. The 2028 edition includes December 2027 because that liturgical year starts in Advent. The Python API takes an explicit `ascension_thursday` flag and defaults to Sunday. The St. Joseph Holy Week calculation follows the verified 2008 U.S. precedent. A future year-specific decree would need to be checked against that year's Ordo.
 
-Obligations, dispensations, automatic province selection, the full precedence table, other local propers, memorials, Lectionary cycle corrections and time-of-day boundaries remain outside this change. Most weekday results remain provisional. The C engine ports the Python rules and checks the same date fixture. The
-device uses Sunday Ascension. It shows optional rose on the third Sunday of
-Advent and the fourth Sunday of Lent. Violet is the default for All Souls,
-with optional black available through EDIT in Calendarium.
+The fallback C engine ports the core Python rules. The device uses Sunday
+Ascension with rose on Gaudete and Laetare and optional black for All Souls.
+Automatically selecting a province, local proper, or obligation status
+is outside the national calendar's scope.
+
+## On-device U.S. table
+
+`app/us_calendar.h` compiles the 2026–2030 civil-year U.S. national
+response from Liturgical Calendar API 5.7. The reduced snapshots in
+[`data/calendar`](../data/calendar/) retain the event data needed for
+reproducible builds. Regenerate with
+`python3 tools/calendar_to_header.py data/calendar > app/us_calendar.h`.
+The table retains observances, ranks and colours. It omits readings,
+and shortens some titles to fit the display. Sunday Ascension applies.
+[Liturgical Calendar API](https://github.com/Liturgical-Calendar/LiturgicalCalendarAPI)
+
+The USCCB publishes 2026, 2027 and 2028 at its calendar index. Comparison
+with those editions identified corrections to the API for U.S. optional
+memorials, the Immaculate Heart collisions in 2026 and 2027, and the
+Independence Day and Thanksgiving entries. November 3, 2026 defaults to
+Saint Martin de Porres, with the green weekday available via KNOB 2.
+The reference tests compare 42 published dates and 11 supplementary fixtures, including
+corrected entries, ranks and precedence. The preview tests every date
+and available option for layout. 2029 and 2030 are computed projections
+using the national data and recurring corrections. Those years still
+need comparison with their annual USCCB editions when published.
+[USCCB calendar index](https://www.usccb.org/committees/divine-worship/liturgical-calendar)

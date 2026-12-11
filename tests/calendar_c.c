@@ -4,7 +4,7 @@
 #include <string.h>
 #include "../app/calendar.h"
 
-int main(void)
+int main(int argc, char **argv)
 {
     int year, month, day, thursday;
     char expected[100];
@@ -44,5 +44,31 @@ int main(void)
     assert(strcmp(missa_calendar(2024, 1, 8, false, false).season, "Christmas") == 0);
     assert(strcmp(missa_calendar(2024, 1, 9, false, false).season, "Ordinary Time") == 0);
     assert(strcmp(missa_calendar(2027, 3, 25, false, false).rank, "Triduum") == 0);
-    printf("Calendar C: %u USCCB dates, both Ascension rules, cycles, colours and boundaries passed\n", cases);
+    o = missa_calendar_choice(2026, 11, 3, 0, false);
+    assert(strcmp(o.name, "Saint Martin de Porres") == 0);
+    assert(strcmp(o.rank, "Optional Memorial") == 0 && o.color == MISSA_WHITE);
+    assert(missa_calendar_choices(2026, 11, 3) == 2);
+    assert(missa_calendar_choice(2026, 11, 3, 1, false).color == MISSA_GREEN);
+    assert(missa_calendar_choices(2026, 6, 13) == 4);
+    assert(strcmp(missa_calendar_choice(2030, 11, 3, 0, false).rank, "Sunday") == 0);
+    assert(missa_calendar_weekday(2026, 11, 3) == 1);
+    assert(argc == 2);
+    FILE *fixture = fopen(argv[1], "r");
+    assert(fixture);
+    unsigned choice, options = 0;
+    char rank[32], source[160];
+    while (fscanf(fixture, "%d %d %d %u|%99[^|]|%31[^|]|%159[^\n]",
+                  &year, &month, &day, &choice, expected, rank, source) == 7) {
+        o = missa_calendar_choice(year, month, day, choice, false);
+        if (strcmp(o.name, expected) || strcmp(o.rank, rank)) {
+            fprintf(stderr, "%04d-%02d-%02d choice %u: expected %s (%s), got %s (%s) [%s]\n",
+                    year, month, day, choice, expected, rank, o.name, o.rank, source);
+            return 1;
+        }
+        ++options;
+    }
+    assert(feof(fixture) && options == 11);
+    fclose(fixture);
+    printf("Calendar C: %u USCCB dates, %u U.S. observance fixtures, both Ascension rules, cycles and colours passed\n",
+           cases, options);
 }

@@ -3,23 +3,26 @@
  * This source uses the platform's unity-build graphical API.
  */
 #include <stdint.h>
-#include <string.h>
+#include <stddef.h>
 #include "fastmath.h"
 #include "calendar.h"
 #include "rosary_steps.h"
 #include "music_engine.h"
 #include "salve_regina_score.h"
 #include "holy_god_score.h"
+#include "alma_score.h"
+#include "ave_regina_score.h"
+#include "regina_caeli_score.h"
 #define MISSA_MAGIC 0x4153534Du
 typedef struct {
     uint32_t magic;
     uint16_t year;
-    uint8_t month, day, mode, rosary_pos, tone;
+    uint8_t month, day, mode, rosary_pos, tone, mystery, score, tempo, part, version;
 } missa_settings_t;
 static missa_settings_t settings;
 static uint32_t previous_buttons;
 static uint8_t redraw;
-static float phase, level;
+static float phase, level, live_increment, timbre_gain[3] = {1.0f, 0.0f, 0.0f};
 static missa_player player;
 static uint8_t score_selection;
 /* Engineering test sequence: C-major arpeggio and simultaneous triad, NOT sacred repertoire. */
@@ -31,6 +34,9 @@ static const missa_event test_score[] = {
 static int32_t live_note = -1;
 static uint32_t held_keys;
 static uint8_t mystery_set;
+static unsigned calendar_choice;
+static uint8_t prayer_page;
+static bool prayer_text;
 static bool board_dirty;
 static bool all_souls_black;
 static missa_observance day_observance;
@@ -54,6 +60,7 @@ static void date_step(int dir) {
             settings.day=(uint8_t)missa_days_in_month(settings.year,settings.month);
         }
     }
+    calendar_choice = 0;
     board_dirty=true;
     redraw=1;
 }
@@ -69,52 +76,109 @@ static const struct {
      "Holy God, We Praise Thy Name", "Grosser Gott / 1869"},
     {test_score, sizeof test_score / sizeof *test_score, 480,
      "Arpeggio and chord", "Practice exercise"},
+    {missa_alma, MISSA_ALMA_COUNT, MISSA_ALMA_END,
+     "Alma Redemptoris Mater", "Simple tone / GregoBase"},
+    {missa_ave_regina, MISSA_AVE_REGINA_COUNT, MISSA_AVE_REGINA_END,
+     "Ave Regina Caelorum", "Simple tone / GregoBase"},
+    {missa_regina_caeli, MISSA_REGINA_CAELI_COUNT, MISSA_REGINA_CAELI_END,
+     "Regina Caeli", "Simple tone / GregoBase"},
 };
 
-static void save(void) { (void)plat_store_save(OBJ_SETTINGS,&settings,sizeof settings); }
-void app_init(void) {
-    if (plat_store_load(OBJ_SETTINGS,&settings,sizeof settings)!=(int)sizeof settings ||
-        settings.magic!=MISSA_MAGIC || settings.year<1900 || settings.year>2199 ||
-        settings.month<1 || settings.month>12 || settings.day<1 ||
-        settings.day>missa_days_in_month(settings.year,settings.month) || settings.mode>3 || settings.tone>2) {
-        settings=(missa_settings_t){MISSA_MAGIC,2026,11,2,0,0,0};
+enum { SCORE_COUNT = sizeof missa_scores / sizeof *missa_scores };
+static unsigned part_count(unsigned score)
+{
+    return score == 1 ? 5u : 2u;
+}
+
+static unsigned suggested_score(void)
+{
+    if (settings.month == 12 || settings.month == 1 ||
+        day_observance.season[0] == 'A' ||
+        (settings.month == 2 && settings.day <= 2)) return 3;
+    if (day_observance.season[0] == 'E') return 5;
+    if (day_observance.season[0] == 'L' || day_observance.season[0] == 'T' ||
+        (settings.month == 2 || settings.month == 3)) return 4;
+    return 0;
+}
+
+static void save(void)
+{
+    settings.score = score_selection;
+    settings.tempo = (uint8_t)player.tempo;
+    settings.part = player.part_mode;
+    (void)plat_store_save(OBJ_SETTINGS, &settings, sizeof settings);
+}
+
+void app_init(void)
+{
+    const int legacy_size = 12;
+    missa_settings_t loaded = {0};
+    int count = plat_store_load(OBJ_SETTINGS, &loaded, sizeof loaded);
+    settings = (missa_settings_t){.magic=MISSA_MAGIC, .year=2026, .month=11, .day=2,
+                                  .tempo=100, .version=1};
+    if ((count == legacy_size || (count == (int)sizeof loaded && loaded.version == 1)) &&
+        loaded.magic == MISSA_MAGIC && loaded.year >= 1900 && loaded.year <= 2199 &&
+        loaded.month >= 1 && loaded.month <= 12 && loaded.day >= 1 &&
+        loaded.day <= missa_days_in_month(loaded.year, loaded.month) &&
+        loaded.mode <= 3 && loaded.tone <= 2) {
+        settings = loaded;
+        if (count == legacy_size) {
+            settings.version = 1;
+            settings.mystery = 0; /* The legacy padding byte held no setting. */
+            settings.tempo = 100;
+        }
     }
     if (settings.rosary_pos >= missa_rosary_length(1)) settings.rosary_pos = 0;
-    player.tempo=100u;
-    player.timbre=settings.tone;
+    if (settings.mystery > 4) settings.mystery = 0;
+    score_selection = settings.score < SCORE_COUNT ? settings.score : 0;
+    player.tempo = settings.tempo >= 40 && settings.tempo <= 200 ? settings.tempo : 100;
+    player.part_mode = settings.part < part_count(score_selection) ? settings.part : 0;
+    player.timbre = settings.tone;
+    for (unsigned tone = 0; tone < 3; ++tone) timbre_gain[tone] = settings.tone == tone;
 }
 void app_panic(void) {
     live_note=-1;
     level=0.0f;
     missa_player_clear(&player);
+    for (unsigned i = 0; i < MISSA_VOICES; ++i) player.voices[i].env = 0.0f;
     audible_cursor=0;
 }
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
-    float inc=live_note>=0 ? 440.0f*fm_exp2f((float)(live_note-69)/12.0f)/44100.0f : 0.0f;
-    float gain=(float)master_q12/4096.0f*2600000.0f;
-    for(uint32_t i=0;i<n;i++) {
-        float target=live_note>=0 ? 1.0f : 0.0f;
-        level+=(target-level)*0.002f;
-        phase+=inc;
-        if(phase>=1.0f)phase-=1.0f;
-        float s = settings.tone==0 ? fm_sinf(phase*6.2831853f) :
-                  settings.tone==1 ? (phase<0.5f?1.0f:-1.0f)*0.45f :
-                  4.0f*fm_fabsf(phase-0.5f)-1.0f;
+    if (live_note >= 0)
+        live_increment = 440.0f * fm_exp2f((float)(live_note - 69) / 12.0f) / 44100.0f;
+    float gain = (float)master_q12 / 4096.0f * 2600000.0f;
+    for (uint32_t i = 0; i < n; ++i) {
+        float target = live_note >= 0 ? 1.0f : 0.0f;
+        level += (target - level) * 0.004f;
+        phase += live_increment;
+        if (phase >= 1.0f) phase -= 1.0f;
+        for (unsigned tone = 0; tone < 3; ++tone)
+            timbre_gain[tone] += ((settings.tone == tone ? 1.0f : 0.0f) - timbre_gain[tone]) * 0.004f;
+        float s = timbre_gain[0] * fm_sinf(phase * 6.2831853f)
+                + timbre_gain[1] * (0.45f * fm_sinf(phase * 6.2831853f) + 0.15f * fm_sinf(phase * 18.8495559f))
+                + timbre_gain[2] * (4.0f * fm_fabsf(phase - 0.5f) - 1.0f);
         missa_player_step(&player);
-        float poly=0.0f;
-        for(uint32_t v=0;v<MISSA_VOICES;v++) {
-            missa_voice *q=&player.voices[v];
-            if(!q->active)continue;
-            float hz=440.0f*fm_exp2f(((float)q->note-69.0f)/12.0f);
-            q->phase+=hz/44100.0f;
-            if(q->phase>=1.0f)q->phase-=1.0f;
-            float p0=q->phase;
-            float v0=player.timbre==0 ? fm_sinf(p0*6.2831853f)+0.35f*fm_sinf(p0*12.5663706f) :
-                     player.timbre==1 ? 0.6f*fm_sinf(p0*6.2831853f)+0.22f*fm_sinf(p0*18.8495559f) :
-                     fm_sinf(p0*6.2831853f)+0.45f*fm_sinf(p0*25.1327412f);
-            poly+=v0*((float)q->velocity/127.0f);
+        float poly = 0.0f;
+        for (unsigned v = 0; v < MISSA_VOICES; ++v) {
+            missa_voice *voice = &player.voices[v];
+            if (!voice->active && voice->env < 0.0005f) {
+                voice->env = 0.0f;
+                continue;
+            }
+            float envelope_target = voice->active && !player.paused ? 1.0f : 0.0f;
+            voice->env += (envelope_target - voice->env) * 0.004f;
+            if (voice->increment == 0.0f)
+                voice->increment = 440.0f * fm_exp2f(((float)voice->note - 69.0f) / 12.0f) / 44100.0f;
+            voice->phase += voice->increment;
+            if (voice->phase >= 1.0f) voice->phase -= 1.0f;
+            float angle = voice->phase * 6.2831853f;
+            float wave = fm_sinf(angle) * (timbre_gain[0] + 0.6f * timbre_gain[1] + timbre_gain[2]);
+            if (timbre_gain[0] > 0.0005f) wave += 0.35f * timbre_gain[0] * fm_sinf(2.0f * angle);
+            if (timbre_gain[1] > 0.0005f) wave += 0.22f * timbre_gain[1] * fm_sinf(3.0f * angle);
+            if (timbre_gain[2] > 0.0005f) wave += 0.45f * timbre_gain[2] * fm_sinf(4.0f * angle);
+            poly += wave * voice->env * ((float)voice->velocity / 127.0f);
         }
-        int32_t sample=(int32_t)((s*level+poly*0.12f)*gain);
+        int32_t sample=(int32_t)((s*level+poly*0.22f)*gain);
         lr[2*i]=sample;lr[2*i+1]=sample;
     }
     audible_cursor = player.playing ? player.next : 0;
@@ -126,6 +190,7 @@ static void input(void) {
     keys=touch_keys();
     uint32_t pressed=buttons & ~previous_buttons;
     int32_t d=plat_enc(EN_SELECT);
+    unsigned old_mode = settings.mode, old_position = settings.rosary_pos;
     int32_t tempo_delta=plat_enc(EN_ALGO);
     if(tempo_delta && !player.playing) {
         int tempo=(int)player.tempo+tempo_delta*5;
@@ -133,18 +198,35 @@ static void input(void) {
         redraw |= settings.mode==2 && next_tempo!=player.tempo;
         player.tempo=next_tempo;
     }
-    if(plat_enc(EN_PRESET) && !player.playing) {
-        player.part_mode=(uint8_t)((player.part_mode+1u)%(score_selection==1u?5u:2u));
-        redraw |= settings.mode==2 && score_selection!=0;
+    if(plat_enc(EN_PRESET) && !player.playing && settings.mode == 2) {
+        player.part_mode=(uint8_t)((player.part_mode+1u)%part_count(score_selection));
+        redraw |= settings.mode==2;
     }
-    if(plat_enc(EN_K1) && !player.playing) {
-        score_selection=(uint8_t)((score_selection+1u)%3u);
+    int32_t score_delta = plat_enc(EN_K1);
+    if(score_delta && !player.playing && settings.mode == 2) {
+        score_selection = (uint8_t)((score_selection + score_delta % SCORE_COUNT + SCORE_COUNT) % SCORE_COUNT);
         player.part_mode=0u;
         redraw |= settings.mode==2;
     }
-    (void)plat_enc(EN_K2);(void)plat_enc(EN_K3);(void)plat_enc(EN_K4);
+    if (settings.mode == 2 && day_observance.season && !player.playing && (pressed & (1u << B_EDIT))) {
+        score_selection = (uint8_t)suggested_score();
+        player.part_mode = 0;
+        redraw = 1;
+    }
+    int32_t option_delta = plat_enc(EN_K2);
+    if (settings.mode == 1 && option_delta) {
+        unsigned count = missa_calendar_choices(settings.year, settings.month, settings.day);
+        if (count > 1) {
+            calendar_choice = (unsigned)((int)calendar_choice + option_delta % (int)count + (int)count) % count;
+            board_dirty = true;
+        }
+    }
+    (void)plat_enc(EN_K3);(void)plat_enc(EN_K4);
     if (settings.mode==1 && d) { int step=d>0?1:-1;while(d){date_step(step);d-=step;} }
-    else if (settings.mode==3 && d) {
+    else if (settings.mode == 3 && prayer_text && d) {
+        prayer_page = (uint8_t)clamp((int)prayer_page + d, 0, 15);
+        redraw = 1;
+    } else if (settings.mode==3 && d) {
         int n=(int)settings.rosary_pos+d;
         uint8_t next_pos=(uint8_t)clamp(n,0,(int)missa_rosary_length(1)-1);
         redraw |= settings.rosary_pos!=next_pos;
@@ -162,7 +244,7 @@ static void input(void) {
             board_dirty=true;
             redraw=1;
         } else if (settings.mode==3) {
-            mystery_set=(mystery_set+1u)%4u;
+            settings.mystery = (uint8_t)((mystery_set + 1u) % 4u + 1u);
             redraw=1;
         }
     }
@@ -183,6 +265,19 @@ static void input(void) {
     }
     if (pressed & (1u<<B_REC) && settings.mode==2 && player.playing) {missa_player_clear(&player);audible_cursor=0;redraw=1;}
     if (pressed & (1u<<B_SEQ) && settings.mode==3 && settings.rosary_pos) {settings.rosary_pos--;redraw=1;}
+    if (settings.mode == 3 && (pressed & (1u << B_GLO))) {
+        prayer_text = !prayer_text;
+        prayer_page = 0;
+        redraw = 1;
+    }
+    if (settings.mode == 3 && (pressed & (1u << B_ENV))) {
+        settings.mystery = 0;
+        redraw = 1;
+    }
+    if (settings.mode != old_mode) prayer_text = false;
+    if (settings.rosary_pos != old_position) prayer_page = 0;
+    mystery_set = settings.mystery ? settings.mystery - 1u :
+        missa_mystery_for_weekday(missa_calendar_weekday(settings.year, settings.month, settings.day));
     if (keys!=held_keys) {
         if(keys) {for(int k=0;k<NKEYS;k++) if(keys & (1u<<k)) {live_note=53+k;break;}}
         else live_note=-1;
@@ -209,8 +304,8 @@ void app_frame(void) {
     const unsigned status = player.playing ? (player.paused ? 2u : 1u) : 0u;
     if (settings.mode==2 && (cursor!=shown_cursor || status!=shown_status)) redraw=1;
     if (board_dirty) {
-        day_observance = missa_calendar(settings.year, settings.month, settings.day,
-                                        false, all_souls_black);
+        day_observance = missa_calendar_choice(settings.year, settings.month, settings.day,
+                                                calendar_choice, all_souls_black);
         church_board();
         board_dirty=false;
         redraw=1;

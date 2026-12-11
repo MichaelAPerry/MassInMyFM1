@@ -1,0 +1,5 @@
+time 8500 ms, 83244 interrupts, 0 audio halves (0 samples)
+interrupts by source: c0 irq 63 x83244
+wav: ../../../docs/evidence/salve-regina.wav (0.00 s)
+lcd frames=10 inverted=true display_on=true
+36 unknown MMIO accesses at 3 addresses (bring-up list, first 24):

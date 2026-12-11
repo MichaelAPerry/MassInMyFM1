@@ -1,16 +1,39 @@
-# Building MISSA (development)
+# Build MISSA
 
-Run the Python and C reference tests and check the generated scores.
+Run the existing C and Python tests and the standalone 240×240 preview.
 
 ```sh
 make -C tests
+make -C tools/preview
 ```
 
-Firmware integration uses upstream [fm1-base](https://github.com/charlesvestal/fm1-base).
-The verified application contract is `include/plat.h` plus `template/app.h`: `app_render`, `app_init`, `app_ui_init`, `app_frame`, `app_input_only`, `app_panic`, `app_say`. The LCD is 240×240. Physical input is `plat_buttons()`, `plat_enc()`, `plat_keys()`. Persistent data is `plat_store_load/save`.
+## Native firmware
 
-Firmware compilation requires a native upstream checkout and its documented SDK/toolchain; it has **not yet been executed**. No .fwsc image has been produced. The work is a validated **reference-engine foundation**, not yet a flashable firmware.
+MISSA stages its application on fm1-base revision
+`146c05cbfff401566e0d139177ea7a2c774a7b0a`. The device build needs Python
+with Pillow, the JieLi pi32v2 toolchain and the AC79 SDK. Defaults point to
+`~/.jieli/toolchain` and `~/.jieli/ac79-sdk`. Set `JIELI_TOOLCHAIN` and
+`AC79_SDK` to use different locations. The upstream setup script verifies
+the vendor downloads against its lockfile.
 
-The standalone Linux preview requires a C compiler, Make and Python 3.
-Run `make -C tools/preview` to render the app to `docs/screens/`.
-See [the preview notes](../tools/preview/README.md) for stub and font details.
+```sh
+native/build.sh
+(cd build && sha256sum -c SHA256SUMS)
+```
+
+Outputs are `build/missa.fwsc`, `build/missa-app.bin`,
+`build/firmware.json` and `build/SHA256SUMS`. To build a versioned package
+locally, use `native/build.sh --release X.Y.Z`. The tool writes only local
+build artifacts. [Pinned upstream build tools](https://github.com/charlesvestal/fm1-base/tree/146c05cbfff401566e0d139177ea7a2c774a7b0a/tools)
+
+## Upstream host simulator
+
+```sh
+native/build.sh --host
+mkdir -p build/host-smoke
+build/missa/app/build/host/missa_host tests/host-smoke.txt build/host-smoke
+```
+
+GitHub Actions runs the host build, scripted smoke, reference tests and
+the standalone layout checks. See [REPORT-DONE](../REPORT-DONE.md) for the
+device build and emulator evidence.

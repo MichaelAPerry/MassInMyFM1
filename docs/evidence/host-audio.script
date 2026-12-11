@@ -1,0 +1,20 @@
+wait 600
+tap SEL
+wait 80
+tap SEL
+wait 80
+master 4096
+wav salve-regina.wav
+tap PLAY
+wait 10100
+wavstop
+expect peak_db_min -40
+tap REC
+wait 100
+turn K1 1
+wait 100
+wav holy-god.wav
+tap PLAY
+wait 10100
+wavstop
+expect peak_db_min -40

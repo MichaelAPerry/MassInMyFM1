@@ -60,6 +60,47 @@ typedef struct {
 
 static uint16_t screen[LCD_SIZE][LCD_SIZE], canvas[CANVAS_ROWS * LCD_SIZE];
 static uint32_t width, height, blits, cuts;
+struct layout_box {
+    int left, top, right, bottom;
+    const char *figure;
+    char label[128];
+};
+
+static struct layout_strip {
+    struct layout_box boxes[40];
+    unsigned count;
+} strips[2];
+
+static struct layout_strip *layout;
+static struct layout_box *figure;
+static int layout_offset;
+
+static struct layout_box *layout_box(const char *label, const char *name)
+{
+    assert(layout->count < sizeof layout->boxes / sizeof *layout->boxes);
+    struct layout_box *box = &layout->boxes[layout->count++];
+    *box = (struct layout_box){.left = 1000, .top = 1000, .figure = name};
+    if (label) snprintf(box->label, sizeof box->label, "%s", label);
+    return box;
+}
+
+static void layout_extend(struct layout_box *box, int x, int y, int w, int h)
+{
+    y += layout_offset;
+    if (x < box->left) box->left = x;
+    if (y < box->top) box->top = y;
+    if (x + w > box->right) box->right = x + w;
+    if (y + h > box->bottom) box->bottom = y + h;
+}
+
+static void layout_figure(const char *name)
+{
+    assert(!name || !figure);
+    figure = name ? layout_box(NULL, name) : NULL;
+}
+
+#define CHURCH_FIGURE(name) layout_figure(name)
+
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
 {
     assert(x + w <= LCD_SIZE && y + h <= LCD_SIZE);
@@ -73,6 +114,10 @@ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
         h = CANVAS_ROWS * LCD_SIZE / w;
         ++cuts;
     }
+    assert(!figure);
+    layout = &strips[h == CANVAS_ROWS];
+    layout->count = 0;
+    layout_offset = h == CANVAS_ROWS ? LCD_SIZE - CANVAS_ROWS : 0;
     width = w;
     height = h;
     for (uint32_t i = 0; i < w * h; ++i) canvas[i] = bg;
@@ -86,6 +131,7 @@ static void cv_blit(uint32_t x, uint32_t y)
 }
 static void cv_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color)
 {
+    if (figure && w > 0 && h > 0) layout_extend(figure, x, y, w, h);
     int32_t right = clamp(x + w, 0, (int32_t)width);
     int32_t bottom = clamp(y + h, 0, (int32_t)height);
     for (int32_t row = clamp(y, 0, bottom); row < bottom; ++row)
@@ -106,6 +152,7 @@ static uint16_t blend565(uint16_t bg, uint16_t fg, unsigned alpha)
 }
 static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
+    struct layout_box *box = layout_box(s, NULL);
     for (; *s; ++s) {
         unsigned i = glyph_index(f, (uint8_t)*s);
         const uint8_t *glyph = f->data + f->off[i];
@@ -116,6 +163,7 @@ static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char
                 int px = left + (int)col, py = top + (int)row;
                 unsigned pair = glyph[3 + row * stride + col / 2];
                 unsigned alpha = col % 2 ? pair & 15 : pair >> 4;
+                if (alpha) layout_extend(box, px, py, 1, 1);
                 if ((unsigned)px < width && (unsigned)py < height && alpha) {
                     uint16_t *pixel = &canvas[py * width + px];
                     *pixel = blend565(*pixel, c, alpha);
@@ -128,6 +176,39 @@ static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char
 }
 
 #include "../../app/app.c"
+
+static void check_layout(const char *capture)
+{
+    const struct layout_box *boxes[80];
+    unsigned count = 0;
+    for (unsigned strip = 0; strip < 2; ++strip)
+        for (unsigned i = 0; i < strips[strip].count; ++i)
+            boxes[count++] = &strips[strip].boxes[i];
+    for (unsigned i = 0; i < count; ++i) {
+        const struct layout_box *text = boxes[i];
+        if (text->figure || text->left >= text->right) continue;
+        for (int y = text->top; y < text->bottom; ++y) {
+            int edge = church_inner_edge(y) + 5;
+            if (y < 5 || y >= LCD_SIZE - 5 || text->left < edge ||
+                text->right > LCD_SIZE - edge) {
+                fprintf(stderr, "%s: '%s' crosses layout margin (%d,%d to %d,%d)\n",
+                        capture, text->label, text->left, text->top, text->right, text->bottom);
+                exit(1);
+            }
+        }
+        for (unsigned j = 0; j < count; ++j) {
+            const struct layout_box *other = boxes[j];
+            if (i == j || other->left >= other->right) continue;
+            if (text->left < other->right && other->left < text->right &&
+                text->top < other->bottom && other->top < text->bottom) {
+                fprintf(stderr, "%s: '%s' overlaps '%s' at y=%d/%d\n",
+                        capture, text->label, other->figure ? other->figure : other->label,
+                        text->top, other->top);
+                exit(1);
+            }
+        }
+    }
+}
 
 static void tap(unsigned button)
 {
@@ -145,6 +226,7 @@ static void turn(int role, int32_t delta)
 
 static void shot(const char *dir, const char *name)
 {
+    check_layout(name);
     char path[256];
     int len = snprintf(path, sizeof path, "%s/%s.rgb", dir, name);
     assert(len > 0 && (size_t)len < sizeof path);
@@ -185,6 +267,8 @@ int main(int argc, char **argv)
     tap(B_EDIT);
     shot(dir, "calendarium-black");
     tap(B_OCTUP);
+    assert(strcmp(day_observance.name, "Saint Martin de Porres") == 0);
+    assert(strcmp(day_observance.rank, "Optional Memorial") == 0);
     shot(dir, "calendarium");
     turn(EN_SELECT, 40);
     shot(dir, "calendarium-rose");
@@ -233,10 +317,17 @@ int main(int argc, char **argv)
     tap(B_SEL);
     shot(dir, "rosarium");
     tap(B_PLAY);
+    tap(B_GLO);
+    shot(dir, "rosarium-prayer-text");
+    turn(EN_SELECT, 1);
+    shot(dir, "rosarium-prayer-next-page");
+    tap(B_GLO);
+    tap(B_SEQ);
+    tap(B_PLAY);
     tap(B_PLAY);
     shot(dir, "rosarium-our-father");
-    turn(EN_SELECT, 14);
-    tap(B_EDIT);
+    turn(EN_SELECT, 15);
+    while (mystery_set != 1) tap(B_EDIT);
     shot(dir, "rosarium-decade");
     tap(B_EDIT);
     turn(EN_SELECT, 14);
@@ -246,7 +337,42 @@ int main(int argc, char **argv)
     shot(dir, "rosarium-closing");
     tap(B_SEQ);
     shot(dir, "rosarium-concluding-prayer");
+    tap(B_SAVE);
+    unsigned saved_position = settings.rosary_pos, saved_mystery = settings.mystery;
+    settings.rosary_pos = settings.mystery = settings.day = 0;
+    player.tempo = 0;
+    app_init();
+    assert(settings.rosary_pos == saved_position && settings.mystery == saved_mystery);
+    assert(settings.day == 25 && score_selection == 2 && player.tempo == 85);
+    app_ui_init();
+    app_frame();
+
+    for (int year = 2026; year <= 2030; ++year)
+        for (int month = 1; month <= 12; ++month)
+            for (int day = 1; day <= missa_days_in_month(year, month); ++day) {
+                settings.year = year;
+                settings.month = month;
+                settings.day = day;
+                unsigned choices = missa_calendar_choices(year, month, day);
+                for (unsigned choice = 0; choice < choices; ++choice) {
+                    day_observance = missa_calendar_choice(year, month, day, choice, false);
+                    church_board();
+                    check_layout("calendar title sweep");
+                }
+            }
+    for (mystery_set = 0; mystery_set < 4; ++mystery_set)
+        for (settings.rosary_pos = 0; settings.rosary_pos < missa_rosary_length(1); ++settings.rosary_pos) {
+            prayer_text = false;
+            church_body(0, 0);
+            check_layout("rosary mystery sweep");
+            prayer_text = true;
+            for (unsigned page = 0; page < 4; ++page) {
+                prayer_page = page;
+                church_body(0, 0);
+                check_layout("prayer text sweep");
+            }
+        }
     assert(cuts == 0);
-    printf("Preview: 0 canvas cuts; idle, note advance, pause and completion checks passed\n");
+    printf("Preview: capture and date/prayer sweeps passed layout checks; 0 canvas cuts; transport and save checks passed\n");
     return 0;
 }

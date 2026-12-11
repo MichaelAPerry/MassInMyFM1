@@ -11,13 +11,19 @@ all: calendar .build/rosary .build/music
 	cd .. && $(PYTHON) -B tools/gabc_to_events.py data/chants/salve-regina-simple-18969.gabc app/salve_regina_score.h --check
 	cd .. && $(PYTHON) -B tools/parts_to_events.py data/hymns/holy-god-grosser-gott-1869.json app/holy_god_score.h --check
 
+	cd .. && $(PYTHON) -B tools/gabc_to_events.py data/chants/alma-redemptoris-1851.gabc app/alma_score.h --symbol alma --check
+	cd .. && $(PYTHON) -B tools/gabc_to_events.py data/chants/ave-regina-2153.gabc app/ave_regina_score.h --symbol ave_regina --check
+	cd .. && $(PYTHON) -B tools/gabc_to_events.py data/chants/regina-caeli-2290.gabc app/regina_caeli_score.h --symbol regina_caeli --check
+	cd .. && $(PYTHON) -B tools/calendar_to_header.py data/calendar | cmp - app/us_calendar.h
+	cd .. && $(PYTHON) -B tools/prayers_to_header.py | cmp - app/prayer_texts.h
+
 calendar: .build/calendar .build/calendar-cases.txt
-	.build/calendar < .build/calendar-cases.txt
+	.build/calendar fixtures/us_observances.tsv < .build/calendar-cases.txt
 
 .build:
 	mkdir -p $@
 
-.build/calendar: calendar_c.c ../app/calendar.c ../app/calendar.h | .build
+.build/calendar: calendar_c.c ../app/calendar.c ../app/calendar.h ../app/us_calendar.h | .build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) calendar_c.c ../app/calendar.c -o $@
 
 .build/calendar-cases.txt: calendar_cases.py test_usccb_dates.py fixtures/usccb_dates.json | .build

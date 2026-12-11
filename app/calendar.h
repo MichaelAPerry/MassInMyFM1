@@ -21,3 +21,8 @@ int missa_days_in_month(int year, int month);
 void missa_cycles(int year, int month, int day, char *sunday, const char **weekday);
 missa_observance missa_calendar(int year, int month, int day,
                                bool ascension_thursday, bool all_souls_black);
+
+unsigned missa_calendar_weekday(int year, int month, int day);
+unsigned missa_calendar_choices(int year, int month, int day);
+missa_observance missa_calendar_choice(int year, int month, int day,
+                                      unsigned choice, bool all_souls_black);

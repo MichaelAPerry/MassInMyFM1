@@ -17,3 +17,10 @@ Condensed TTFs by selecting those two entries in `gen_font.py` and setting
 `FM1_FONT_TRIM=1`. XS is 12 px (15 px line height), and B is 15 px (16 px line
 height). The trimmed glyphs keep the upstream advances and pixel coverage.
 [Font license](Barlow-OFL.txt)
+
+Before writing each capture, the harness checks the bounds of unclipped
+text pixels against every other text box, each figure’s drawing bounds,
+and a five-pixel inset from the screen and inner arch. The arch is also
+the background. Its geometry supplies the inset instead of a collision
+box. The harness repeats layout checks across all table dates and options
+and through all four mystery sets and prayer pages.

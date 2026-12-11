@@ -34,3 +34,23 @@ static const char *missa_rosary_prayer(uint8_t position,uint8_t fatima) {
     if(local==12u)return "GLORY BE";
     return "FATIMA PRAYER";
 }
+
+/* Monday starts the week. The order matches the EDIT cycle on the device. */
+static inline uint8_t missa_mystery_for_weekday(unsigned weekday)
+{
+    static const uint8_t sets[] = {0, 2, 3, 1, 2, 0, 3};
+    return sets[weekday];
+}
+
+static inline const char *missa_mystery_name(unsigned set, unsigned decade)
+{
+    static const char *const names[4][5] = {
+        {"Annunciation", "Visitation", "Nativity", "Presentation", "Finding in the Temple"},
+        {"Baptism in the Jordan", "Wedding at Cana", "Proclamation of the Kingdom",
+         "Transfiguration", "Institution of the Eucharist"},
+        {"Agony in the Garden", "Scourging at the Pillar", "Crowning with Thorns",
+         "Carrying of the Cross", "Crucifixion"},
+        {"Resurrection", "Ascension", "Descent of the Holy Spirit", "Assumption", "Coronation of Mary"}
+    };
+    return names[set][decade - 1u];
+}
