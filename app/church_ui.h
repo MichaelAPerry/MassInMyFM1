@@ -85,7 +85,7 @@ static uint16_t church_interior(int x, int y, missa_color color)
     int beam = 25 - y / 9 - dx / (3 + y / 22);
     if (beam < 0) beam = 0;
     int warmth = 8;
-    if (settings.mode == 0 && y > 116) {
+    if (!choosing_date && settings.mode == 0 && y > 116) {
         int candle = x < 77 ? 77 - x : x - 77;
         int height = y < 146 ? 146 - y : y - 146;
         warmth += clamp(31 - candle - height / 2, 0, 31);
@@ -174,11 +174,11 @@ static void church_rose(missa_color c, int center)
     CHURCH_FIGURE(NULL);
 }
 
-static void church_day_name(void)
+static void church_day_name(int y)
 {
     const char *name = day_observance.name;
     if (church_width(&FONT_B, name) <= 190) {
-        church_center(72, &FONT_B, name, CHURCH_INK);
+        church_center(y, &FONT_B, name, CHURCH_INK);
         return;
     }
     const felucca_font_t *font = &FONT_XS;
@@ -196,23 +196,30 @@ static void church_day_name(void)
     size_t len = (size_t)(wrap - name);
     memcpy(first, name, len);
     first[len] = 0;
-    church_center(68, font, first, CHURCH_INK);
-    church_center(80, font, wrap + 1, CHURCH_INK);
+    church_center(y - 4, font, first, CHURCH_INK);
+    church_center(y + 8, font, wrap + 1, CHURCH_INK);
+}
+
+static void church_date_label(char *date)
+{
+    static const char *const months[] = {"Jan","Feb","Mar","Apr","May","Jun",
+                                         "Jul","Aug","Sep","Oct","Nov","Dec"};
+    church_digits(date, 2, settings.day);
+    memcpy(date + 3, months[settings.month - 1], 3);
+    church_digits(date + 7, 4, settings.year);
 }
 
 static void church_board(void)
 {
-    static const char *const months[] = {"Jan","Feb","Mar","Apr","May","Jun",
-                                         "Jul","Aug","Sep","Oct","Nov","Dec"};
     char date[] = "00 XXX 0000";
-    church_digits(date, 2, settings.day);
-    memcpy(date + 3, months[settings.month - 1], 3);
-    church_digits(date + 7, 4, settings.year);
+    church_date_label(date);
     cv_begin(240, CHURCH_BOARD_ROWS, CHURCH_WALL);
     church_masonry(0, CHURCH_BOARD_ROWS, day_observance.color);
-    church_rose(day_observance.color, 34);
-    church_center(55, &FONT_XS, date, CHURCH_BRASS);
-    church_day_name();
+    church_rose(day_observance.color, choosing_date ? 51 : 34);
+    if (!choosing_date) {
+        church_center(55, &FONT_XS, date, CHURCH_BRASS);
+        church_day_name(72);
+    }
     cv_blit(0, 0);
 }
 
@@ -742,6 +749,24 @@ static void church_body(unsigned cursor, unsigned status)
     cv_begin(240, CHURCH_BODY_ROWS, CHURCH_WALL);
     church_masonry(CHURCH_BOARD_ROWS, CHURCH_BODY_ROWS, day_observance.color);
     church_rule(0);
+    if (choosing_date) {
+        static const char *const weekdays[] = {
+            "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"
+        };
+        char date[] = "00 XXX 0000";
+        church_date_label(date);
+        date[4] -= 'a' - 'A';
+        date[5] -= 'a' - 'A';
+        church_center(3, &FONT_B, "Today", CHURCH_BRASS);
+        church_center(23, &FONT_L,
+                      weekdays[missa_calendar_weekday(settings.year, settings.month, settings.day)],
+                      CHURCH_INK);
+        church_center(55, &FONT_L, date, CHURCH_INK);
+        church_day_name(91);
+        church_center(120, &FONT_XS, "PLAY to begin", CHURCH_BRASS);
+        cv_blit(0, CHURCH_BOARD_ROWS);
+        return;
+    }
     church_center(3, &FONT_B, modes[settings.mode], CHURCH_BRASS);
     switch (settings.mode) {
     case 0: church_altar(); break;

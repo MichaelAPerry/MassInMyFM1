@@ -2,12 +2,14 @@
 
 | Control | Where | Action |
 | --- | --- | --- |
-| HOME | Everywhere | Return to Missa. |
-| SCL (SEL) | Everywhere | Cycle Missa, Calendarium, Cantus and Rosarium. |
+| KNOB 1 / 2 / 3 | Today | Set the day, month and year (1900–2199). |
+| PLAY or SEL | Today | Confirm the date and open Missa. |
+| HOME | After Today | Return to Missa. |
+| SCL (SEL) | After Today | Cycle Missa, Calendarium, Cantus and Rosarium. |
 | OCT− / OCT+ | Everywhere | Move the calendar back or forward one day. |
-| SAVE | Everywhere | Save the date, mode, score, tempo, part, sound, mystery selection and Rosary position. |
-| FX | Everywhere | Cycle organ, choir and bell sounds. |
-| Keys | Everywhere | Play the selected sound. |
+| SAVE | After Today | Save your settings, including the score, tempo, part, sound, mystery selection and Rosary position. |
+| FX | After Today | Cycle organ, choir and bell sounds. |
+| Keys | After Today | Play the selected sound. |
 | SELECT | Missa and Cantus | Move between modes. |
 | SELECT | Calendarium | Move the calendar by one day per detent. |
 | KNOB 2 | Calendarium | Browse observances sharing the date. |
@@ -26,4 +28,8 @@
 | EDIT | Rosarium | Cycle the mystery sets. |
 | ENV | Rosarium | Return to the mystery set for the selected date. |
 
-LFO, ARP, KNOB 3 and KNOB 4 are unused.
+LFO, ARP and KNOB 4 are unused.
+
+The date saves when you confirm it and about three seconds after the last date
+change. It advances every 24 hours from confirmation while the unit stays on.
+Confirm the date at each power-on. The FM-1 has no time-of-day clock.

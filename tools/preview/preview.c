@@ -17,7 +17,10 @@ enum { OBJ_SETTINGS, NKEYS = 27, LCD_SIZE = 240, CANVAS_ROWS = 144 };
 static uint32_t buttons;
 static int32_t encoders[NE];
 static uint8_t store[32];
-static uint32_t stored;
+static uint32_t stored, now_ms;
+static unsigned store_writes;
+static int fail_save;
+uint32_t plat_ms(void) { return now_ms; }
 uint32_t plat_buttons(void) { return buttons; }
 int32_t plat_enc(int role)
 {
@@ -36,6 +39,8 @@ int plat_store_load(uint32_t obj, void *dst, uint32_t max)
 int plat_store_save(uint32_t obj, const void *src, uint32_t len)
 {
     assert(obj == OBJ_SETTINGS && len <= sizeof store);
+    if (fail_save) return -1;
+    ++store_writes;
     memcpy(store, src, len);
     stored = len;
     return 0;
@@ -328,13 +333,148 @@ static void audio(unsigned blocks)
     app_frame();
 }
 
+static void expect_date(int year, int month, int day)
+{
+    assert(settings.year == year && settings.month == month && settings.day == day);
+}
+
+static void test_date(void)
+{
+    now_ms = UINT32_MAX - 2000;
+    app_init();
+    app_ui_init();
+    expect_date(2026, 11, 2);
+    assert(choosing_date);
+    tap(B_HOME);
+    turn(EN_K1, 100);
+    expect_date(2026, 11, 30);
+    turn(EN_K2, -100);
+    turn(EN_K1, 100);
+    expect_date(2026, 1, 31);
+    turn(EN_K2, 1);
+    expect_date(2026, 2, 28);
+    turn(EN_K3, -26);
+    turn(EN_K1, 100);
+    expect_date(2000, 2, 29);
+    turn(EN_K3, -1000);
+    expect_date(1900, 2, 28);
+    turn(EN_K1, 100);
+    expect_date(1900, 2, 28);
+    turn(EN_K2, -100);
+    turn(EN_K1, -100);
+    tap(B_OCTDN);
+    expect_date(1900, 1, 1);
+    turn(EN_K3, 1000);
+    turn(EN_K2, 100);
+    turn(EN_K1, 100);
+    tap(B_OCTUP);
+    expect_date(2199, 12, 31);
+    assert(choosing_date && store_writes == 0);
+
+    turn(EN_K3, -199);
+    tap(B_PLAY);
+    assert(!choosing_date && settings.mode == 0 && store_writes == 1);
+    tap(B_FX);
+    tap(B_OCTUP);
+    now_ms += 2999;
+    app_frame();
+    assert(store_writes == 1);
+    tap(B_SEL);
+    turn(EN_SELECT, 30);
+    expect_date(2001, 1, 31);
+    now_ms += 2999;
+    app_frame();
+    assert(store_writes == 1);
+    ++now_ms;
+    fail_save = 1;
+    app_frame();
+    assert(store_writes == 1 && date_pending);
+    fail_save = 0;
+    now_ms += 2999;
+    app_frame();
+    assert(store_writes == 1);
+    ++now_ms;
+    app_frame();
+    assert(store_writes == 2 && !date_pending);
+    app_init();
+    expect_date(2001, 1, 31);
+    assert(choosing_date && settings.tone == 0 && settings.mode == 0);
+
+    now_ms = UINT32_MAX - 1000;
+    tap(B_SEL);
+    assert(!choosing_date && settings.mode == 0 && store_writes == 3);
+    now_ms += DAY_MS - 1;
+    app_frame();
+    expect_date(2001, 1, 31);
+    assert(store_writes == 3);
+    ++now_ms;
+    app_frame();
+    expect_date(2001, 2, 1);
+    assert(store_writes == 4 && !date_pending);
+    now_ms += 2 * DAY_MS + 14;
+    app_frame();
+    expect_date(2001, 2, 3);
+    assert(store_writes == 5);
+    tap(B_FX);
+    tap(B_OCTUP);
+    tap(B_SAVE);
+    assert(store_writes == 6 && !date_pending);
+    app_init();
+    expect_date(2001, 2, 4);
+    assert(settings.tone == 1 && choosing_date);
+
+    missa_settings_t legacy = {.magic=MISSA_MAGIC, .year=2024, .month=2, .day=29,
+                               .mode=3, .rosary_pos=7, .tone=2, .mystery=255};
+    memcpy(store, &legacy, 12);
+    stored = 12;
+    app_init();
+    expect_date(2024, 2, 29);
+    assert(settings.mode == 3 && settings.rosary_pos == 7 && settings.tone == 2);
+    assert(settings.tempo == 100 && settings.mystery == 0);
+    tap(B_PLAY);
+    assert(settings.mode == 0 && stored == sizeof settings);
+    now_ms += DAY_MS;
+    app_frame();
+    expect_date(2024, 3, 1);
+    app_init();
+    expect_date(2024, 3, 1);
+    assert(settings.mode == 3 && settings.tone == 2);
+    legacy.year = 1900;
+    memcpy(store, &legacy, 12);
+    stored = 12;
+    app_init();
+    expect_date(2026, 11, 2);
+    unsigned writes = store_writes;
+    tap(B_OCTUP);
+    now_ms += DATE_SAVE_MS - 1;
+    app_frame();
+    assert(store_writes == writes);
+    ++now_ms;
+    app_frame();
+    assert(choosing_date && store_writes == writes + 1);
+    app_init();
+    expect_date(2026, 11, 3);
+    puts("Today controls, flash storage, debounce and rollover passed");
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) return 1;
     const char *dir = argv[1];
+    if (strcmp(dir, "--test-date") == 0) {
+        test_date();
+        return 0;
+    }
     app_init();
     app_ui_init();
     app_frame();
+    shot(dir, "today");
+    turn(EN_K2, 1);
+    turn(EN_K1, 23);
+    shot(dir, "today-christmas");
+    turn(EN_K2, -1);
+    turn(EN_K1, -23);
+    tap(B_PLAY);
     shot(dir, "missa");
     unsigned before = blits;
     app_frame();
@@ -450,6 +590,7 @@ int main(int argc, char **argv)
     app_ui_init();
     app_frame();
 
+    choosing_date = false;
     for (int year = 2026; year <= 2030; ++year)
         for (int month = 1; month <= 12; ++month)
             for (int day = 1; day <= missa_days_in_month(year, month); ++day) {
@@ -461,6 +602,11 @@ int main(int argc, char **argv)
                     day_observance = missa_calendar_choice(year, month, day, choice, false);
                     church_board();
                     check_layout("calendar title sweep");
+                    choosing_date = true;
+                    church_board();
+                    church_body(0, 0);
+                    check_layout("Today title sweep");
+                    choosing_date = false;
                 }
             }
     unsigned heard = 0;

@@ -8,6 +8,7 @@ all: calendar .build/rosary .build/music
 	cd .. && $(PYTHON) -B -m unittest discover -s tests -v
 	.build/rosary
 	.build/music
+	$(MAKE) -C ../tools/preview test-date
 	cd .. && $(PYTHON) -B tools/gabc_to_events.py data/chants/salve-regina-simple-18969.gabc app/salve_regina_score.h --check
 	cd .. && $(PYTHON) -B tools/parts_to_events.py data/hymns/holy-god-grosser-gott-1869.json app/holy_god_score.h --check
 

@@ -20,7 +20,10 @@ typedef struct {
     uint16_t year;
     uint8_t month, day, mode, rosary_pos, tone, mystery, score, tempo, part, version;
 } missa_settings_t;
-static missa_settings_t settings;
+static missa_settings_t settings, saved_settings;
+static bool choosing_date, date_pending;
+static uint32_t date_changed_at, day_started_at;
+enum { DATE_SAVE_MS = 3000, DAY_MS = 86400000 };
 static uint32_t previous_buttons;
 static uint8_t redraw;
 static float phase, level, live_increment, timbre_gain[3] = {1.0f, 0.0f, 0.0f};
@@ -72,7 +75,16 @@ static unsigned prayer_recording(unsigned position)
     return step < 12 ? 3 : step == 12 ? 4 : 5;
 }
 
-static void date_step(int dir) {
+static void date_changed(uint32_t now)
+{
+    date_changed_at = now;
+    date_pending = true;
+    calendar_choice = 0;
+    board_dirty = true;
+    redraw = 1;
+}
+
+static void date_step(int dir, uint32_t now) {
     if (dir > 0) {
         if (settings.year == 2199 && settings.month == 12 && settings.day == 31) return;
         if (++settings.day > missa_days_in_month(settings.year,settings.month)) {
@@ -88,9 +100,22 @@ static void date_step(int dir) {
             settings.day=(uint8_t)missa_days_in_month(settings.year,settings.month);
         }
     }
-    calendar_choice = 0;
-    board_dirty=true;
-    redraw=1;
+    date_changed(now);
+}
+
+static void date_knobs(int day_delta, int month_delta, int year_delta, uint32_t now)
+{
+    int year = settings.year + clamp(year_delta, -299, 299);
+    int month = settings.month + clamp(month_delta, -11, 11);
+    year = clamp(year, 1900, 2199);
+    month = clamp(month, 1, 12);
+    int day = clamp(settings.day, 1, missa_days_in_month(year, month));
+    day = clamp(day + clamp(day_delta, -30, 30), 1, missa_days_in_month(year, month));
+    if (day == settings.day && month == settings.month && year == settings.year) return;
+    settings.year = year;
+    settings.month = month;
+    settings.day = day;
+    date_changed(now);
 }
 
 static const struct {
@@ -143,12 +168,23 @@ static unsigned suggested_score(void)
     return 0;
 }
 
-static void save(void)
+static void save(bool all, uint32_t now)
 {
-    settings.score = score_selection;
-    settings.tempo = (uint8_t)player.tempo;
-    settings.part = player.part_mode;
-    (void)plat_store_save(OBJ_SETTINGS, &settings, sizeof settings);
+    missa_settings_t record = all ? settings : saved_settings;
+    record.year = settings.year;
+    record.month = settings.month;
+    record.day = settings.day;
+    if (all) {
+        record.score = score_selection;
+        record.tempo = (uint8_t)player.tempo;
+        record.part = player.part_mode;
+    }
+    if (plat_store_save(OBJ_SETTINGS, &record, sizeof record) == 0) {
+        saved_settings = record;
+        date_pending = false;
+    } else if (date_pending) {
+        date_changed_at = now; /* Retry a pending date at the same rate as edits. */
+    }
 }
 
 /* A fresh install starts on the day the firmware was built (the FM-1 has no
@@ -194,6 +230,14 @@ void app_init(void)
     }
     if (settings.rosary_pos >= missa_rosary_length(1)) settings.rosary_pos = 0;
     if (settings.mystery > 4) settings.mystery = 0;
+    saved_settings = settings;
+    choosing_date = true;
+    date_pending = false;
+    calendar_choice = 0;
+    all_souls_black = false;
+    board_dirty = true;
+    redraw = 1;
+    previous_buttons = 0;
     score_selection = settings.score < SCORE_COUNT ? settings.score : 0;
     player.tempo = settings.tempo >= 40 && settings.tempo <= 200 ? settings.tempo : 100;
     player.part_mode = settings.part < part_count(score_selection) ? settings.part : 0;
@@ -280,6 +324,38 @@ static void input(void) {
     touch_poll();
     keys=touch_keys();
     uint32_t pressed=buttons & ~previous_buttons;
+    uint32_t now = plat_ms();
+    if (choosing_date) {
+        int day = plat_enc(EN_K1);
+        int month = plat_enc(EN_K2);
+        int year = plat_enc(EN_K3);
+        date_knobs(day, month, year, now);
+        if (pressed & (1u << B_OCTDN)) date_step(-1, now);
+        if (pressed & (1u << B_OCTUP)) date_step(1, now);
+        (void)plat_enc(EN_SELECT);
+        (void)plat_enc(EN_ALGO);
+        (void)plat_enc(EN_PRESET);
+        (void)plat_enc(EN_K4);
+        if (pressed & ((1u << B_PLAY) | (1u << B_SEL))) {
+            choosing_date = false;
+            settings.mode = 0;
+            day_started_at = now;
+            date_changed(now);
+            save(false, now);
+        } else if (date_pending && now - date_changed_at >= DATE_SAVE_MS) {
+            save(false, now);
+        }
+        previous_buttons = buttons;
+        plat_leds(buttons, keys);
+        return;
+    }
+
+    /* Save a rollover immediately, keeping any debounce from an edit in progress. */
+    while (now - day_started_at >= DAY_MS) {
+        day_started_at += DAY_MS;
+        date_step(1, date_pending ? date_changed_at : now - DATE_SAVE_MS);
+    }
+
     int32_t d=plat_enc(EN_SELECT);
     unsigned old_mode = settings.mode, old_position = settings.rosary_pos;
     int32_t tempo_delta=plat_enc(EN_ALGO);
@@ -320,7 +396,7 @@ static void input(void) {
         }
     }
     (void)plat_enc(EN_K3);(void)plat_enc(EN_K4);
-    if (settings.mode==1 && d) { int step=d>0?1:-1;while(d){date_step(step);d-=step;} }
+    if (settings.mode==1 && d) { int step=d>0?1:-1;while(d){date_step(step, now);d-=step;} }
     else if (settings.mode == 3 && prayer_text && d) {
         prayer_page = (uint8_t)clamp((int)prayer_page + d, 0, 15);
         redraw = 1;
@@ -346,9 +422,8 @@ static void input(void) {
             redraw=1;
         }
     }
-    if (pressed & (1u<<B_OCTDN)) date_step(-1);
-    if (pressed & (1u<<B_OCTUP)) date_step(1);
-    if (pressed & (1u<<B_SAVE)) save();
+    if (pressed & (1u<<B_OCTDN)) date_step(-1, now);
+    if (pressed & (1u<<B_OCTUP)) date_step(1, now);
     if (pressed & (1u<<B_FX)) {settings.tone=(settings.tone+1u)%3u;player.timbre=settings.tone;redraw |= settings.mode==2;}
     if (pressed & (1u<<B_PLAY) && settings.mode==2) {
         if(!player.playing) {
@@ -392,6 +467,8 @@ static void input(void) {
         speech_request = settings.rosary_pos + 1u;
         redraw = 1;
     }
+    if (pressed & (1u << B_SAVE)) save(true, now);
+    else if (date_pending && now - date_changed_at >= DATE_SAVE_MS) save(false, now);
     mystery_set = settings.mystery ? settings.mystery - 1u :
         missa_mystery_for_weekday(missa_calendar_weekday(settings.year, settings.month, settings.day));
     if (keys!=held_keys) {

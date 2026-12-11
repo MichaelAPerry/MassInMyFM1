@@ -1,5 +1,19 @@
 # MISSA manual
 
+## Today
+
+At power-on, Today shows the last saved date and its observance. A fresh install
+starts on the day the firmware was built. Use **KNOB 1** for day, **KNOB 2** for
+month and **KNOB 3** for year. **OCT− / OCT+** move one day at a time.
+Press **PLAY** or **SEL** to confirm the date and open Missa.
+
+The FM-1 saves the date on confirmation and about three seconds after your last
+date change. While the unit stays on, the date advances and saves
+every 24 hours from confirmation. The FM-1 has no time-of-day clock, so this
+may differ from midnight. Check the date again at power-on.
+
+![Today on All Souls’ Day](screens/today.png)
+
 Press **SCL (SEL)** to cycle the four modes. Press **HOME** to return to Missa.
 The top of each screen shows the selected date and observance. The rose
 window follows its liturgical colour. Press **SAVE** to keep your settings
@@ -8,9 +22,7 @@ and Rosary position for the next power-on. [Full control map](CONTROLS.md)
 ## Missa
 
 The altar scene shows the day’s liturgical colour and rank. Use **OCT−** or
-**OCT+** to move the date one day at a time. The date starts at the saved
-value, or at the day the firmware was built on a fresh install. fm1-base supplies elapsed
-time counters, so the civil date is set manually.
+**OCT+** to move the date one day at a time.
 
 ![Missa on All Souls’ Day](screens/missa.png)
 

@@ -42,11 +42,13 @@ device build and emulator evidence.
 
 The website installs and emulates the same `site/missa.fwsc`. When updating
 the website's package, copy a checked device build into `site/` with its
-checksum and refresh the screenshots and samples from that build.
+checksum and refresh the screenshots and samples from that build. The device
+build prints the path of the generated screen-reader words JSON in
+`build/missa/app/web/words/`. Copy that file into `site/words/`.
 
 ```sh
 cp build/missa.fwsc site/
-(cd site && sha256sum missa.fwsc > missa.fwsc.sha256)
+(cd site && sha256sum missa.fwsc > missa.fwsc.sha256 && sha256sum -c missa.fwsc.sha256)
 mkdir -p build/pages
 cp -r site/. build/pages/
 cp -r docs/screens build/pages/screens

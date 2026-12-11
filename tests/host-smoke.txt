@@ -1,5 +1,8 @@
 # MISSA device host smoke test: real fm1-base input and audio path
 wait 600
+shot missa-today.png
+tap PLAY
+wait 80
 shot missa-home.png
 tap SEL
 wait 80
@@ -53,7 +56,10 @@ tap SEQ
 wait 50
 tap SAVE
 wait 80
-expect store_writes 1
+expect store_writes 3
 reboot
 wait 600
+shot missa-reboot-today.png
+tap SEL
+wait 80
 shot missa-reboot.png
