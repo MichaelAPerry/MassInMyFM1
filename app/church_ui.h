@@ -290,7 +290,7 @@ static void church_calendar_body(void)
     cv_text(35, 91, &FONT_XS, sunday, CHURCH_INK);
     cv_text(123, 91, &FONT_XS, weekday, CHURCH_INK);
     church_center(106, &FONT_XS, day_observance.rank, CHURCH_INK);
-    church_center(122, &FONT_XS, "OCT- / OCT+", CHURCH_MUTED);
+    church_center(122, &FONT_XS, "Turn SELECT to change the day", CHURCH_MUTED);
 }
 
 /* Diatonic coordinates count from MIDI C-1. B-flat shares B's position. */

@@ -4,7 +4,7 @@
 
 At power-on, Today shows the last saved date and its observance. A fresh install
 starts on the day the firmware was built. Use **KNOB 1** for day, **KNOB 2** for
-month and **KNOB 3** for year. **OCT− / OCT+** move one day at a time.
+month and **KNOB 3** for year.
 Press **PLAY** or **SEL** to confirm the date and open Missa.
 
 The FM-1 saves the date on confirmation and about three seconds after your last
@@ -21,14 +21,14 @@ and Rosary position for the next power-on. [Full control map](CONTROLS.md)
 
 ## Missa
 
-The altar scene shows the day’s liturgical colour and rank. Use **OCT−** or
-**OCT+** to move the date one day at a time.
+The altar scene shows the day’s liturgical colour and rank. Turn **KNOB 1** to move the date one day
+at a time, back or forward.
 
 ![Missa on All Souls’ Day](screens/missa.png)
 
 ## Calendarium
 
-**SELECT** or **OCT− / OCT+** moves the date. When several observances share
+Turn **SELECT** to move the date one day at a time. When several observances share
 the date, **KNOB 2** lets you browse them, including the weekday when it
 is available. Optional memorials are labelled with their rank. **EDIT**
 switches between violet and black on All Souls’ Day. The screen also shows

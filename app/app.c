@@ -330,8 +330,6 @@ static void input(void) {
         int month = plat_enc(EN_K2);
         int year = plat_enc(EN_K3);
         date_knobs(day, month, year, now);
-        if (pressed & (1u << B_OCTDN)) date_step(-1, now);
-        if (pressed & (1u << B_OCTUP)) date_step(1, now);
         (void)plat_enc(EN_SELECT);
         (void)plat_enc(EN_ALGO);
         (void)plat_enc(EN_PRESET);
@@ -370,6 +368,10 @@ static void input(void) {
         redraw |= settings.mode==2;
     }
     int32_t score_delta = plat_enc(EN_K1);
+    if (score_delta && settings.mode == 0) {
+        int step = score_delta > 0 ? 1 : -1;
+        while (score_delta) { date_step(step, now); score_delta -= step; }
+    }
     if(score_delta && !player.playing && settings.mode == 2) {
         score_selection = (uint8_t)((score_selection + score_delta % SCORE_COUNT + SCORE_COUNT) % SCORE_COUNT);
         player.part_mode=0u;
@@ -422,8 +424,6 @@ static void input(void) {
             redraw=1;
         }
     }
-    if (pressed & (1u<<B_OCTDN)) date_step(-1, now);
-    if (pressed & (1u<<B_OCTUP)) date_step(1, now);
     if (pressed & (1u<<B_FX)) {settings.tone=(settings.tone+1u)%3u;player.timbre=settings.tone;redraw |= settings.mode==2;}
     if (pressed & (1u<<B_PLAY) && settings.mode==2) {
         if(!player.playing) {

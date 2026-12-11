@@ -7,7 +7,7 @@ shot missa-home.png
 tap SEL
 wait 80
 shot missa-calendar.png
-tap OCT+
+turn SELECT 1
 wait 50
 tap SEL
 wait 80

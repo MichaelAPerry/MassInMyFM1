@@ -6,7 +6,7 @@
 | PLAY or SEL | Today | Confirm the date and open Missa. |
 | HOME | After Today | Return to Missa. |
 | SCL (SEL) | After Today | Cycle Missa, Calendarium, Cantus and Rosarium. |
-| OCT− / OCT+ | Everywhere | Move the calendar back or forward one day. |
+| KNOB 1 | Missa | Turn the date one day per detent, back or forward. |
 | SAVE | After Today | Save your settings, including the score, tempo, part, sound, mystery selection and Rosary position. |
 | FX | After Today | Cycle organ, choir and bell sounds. |
 | Keys | After Today | Play the selected sound. |
@@ -28,7 +28,8 @@
 | EDIT | Rosarium | Cycle the mystery sets. |
 | ENV | Rosarium | Return to the mystery set for the selected date. |
 
-LFO, ARP and KNOB 4 are unused.
+The date only changes by turning an encoder. OCT− / OCT+ do not change it.
+LFO, ARP, OCT− / OCT+ and KNOB 4 are unused (hold OCT− at power-on for USB rescue).
 
 The date saves when you confirm it and about three seconds after the last date
 change. It advances every 24 hours from confirmation while the unit stays on.

@@ -18,8 +18,8 @@ owner test. [Build and verification results](REPORT-DONE.md)
 
 - **Missa** shows the selected day’s observance and rank with a static altar scene.
 - **Calendarium** covers the U.S. national calendar from 2026 through 2030,
-  including optional memorials and alternative observances. Set the date
-  with OCT− / OCT+ or with SELECT in Calendarium.
+  including optional memorials and alternative observances. Turn SELECT
+  to move the date, or KNOB 1 in Missa.
 - **Cantus** plays *Salve Regina*, *Alma Redemptoris Mater*,
   *Ave Regina Caelorum*, *Regina Caeli*, and *Holy God, We Praise Thy Name*.
   Play with organ, choir or bell timbres, and select any voice of the hymn.
