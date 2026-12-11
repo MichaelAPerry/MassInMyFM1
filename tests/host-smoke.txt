@@ -42,7 +42,11 @@ tap SEL
 wait 60
 shot missa-rosary.png
 tap PLAY
-wait 50
+wait 100
+wav rosarium-sign-of-cross.wav
+wait 850
+wavstop
+expect peak_db_min -32
 tap PLAY
 wait 50
 tap SEQ

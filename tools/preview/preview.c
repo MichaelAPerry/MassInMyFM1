@@ -186,13 +186,15 @@ static void check_layout(const char *capture)
             boxes[count++] = &strips[strip].boxes[i];
     for (unsigned i = 0; i < count; ++i) {
         const struct layout_box *text = boxes[i];
-        if (text->figure || text->left >= text->right) continue;
+        bool dot = text->figure && strcmp(text->figure, "word dot") == 0;
+        if ((text->figure && !dot) || text->left >= text->right) continue;
+        const char *label = dot ? text->figure : text->label;
         for (int y = text->top; y < text->bottom; ++y) {
             int edge = church_inner_edge(y) + 5;
             if (y < 5 || y >= LCD_SIZE - 5 || text->left < edge ||
                 text->right > LCD_SIZE - edge) {
                 fprintf(stderr, "%s: '%s' crosses layout margin (%d,%d to %d,%d)\n",
-                        capture, text->label, text->left, text->top, text->right, text->bottom);
+                        capture, label, text->left, text->top, text->right, text->bottom);
                 exit(1);
             }
         }
@@ -202,7 +204,7 @@ static void check_layout(const char *capture)
             if (text->left < other->right && other->left < text->right &&
                 text->top < other->bottom && other->top < text->bottom) {
                 fprintf(stderr, "%s: '%s' overlaps '%s' at y=%d/%d\n",
-                        capture, text->label, other->figure ? other->figure : other->label,
+                        capture, label, other->figure ? other->figure : other->label,
                         text->top, other->top);
                 exit(1);
             }
@@ -285,13 +287,17 @@ int main(int argc, char **argv)
     shot(dir, "cantus-playing");
     before = blits;
     audio(34);
-    assert(blits == before + 1);
+    assert(blits > before);
     shot(dir, "cantus-next-note");
     tap(B_PLAY);
     shot(dir, "cantus-paused");
     before = blits;
     audio(60);
     assert(blits == before);
+    unsigned old_cursor = audible_cursor;
+    tap(B_SEQ);
+    audio(1);
+    assert(player.paused && audible_cursor > old_cursor);
     tap(B_PLAY);
     audio(6350);
     assert(!player.playing);
@@ -316,17 +322,28 @@ int main(int argc, char **argv)
     shot(dir, "cantus-practice");
     tap(B_SEL);
     shot(dir, "rosarium");
-    tap(B_PLAY);
+    turn(EN_SELECT, 1);
     tap(B_GLO);
     shot(dir, "rosarium-prayer-text");
     turn(EN_SELECT, 1);
     shot(dir, "rosarium-prayer-next-page");
     tap(B_GLO);
-    tap(B_SEQ);
-    tap(B_PLAY);
-    tap(B_PLAY);
+    turn(EN_SELECT, 1);
     shot(dir, "rosarium-our-father");
-    turn(EN_SELECT, 15);
+    tap(B_PLAY);
+    audio(270);
+    assert(speech.elapsed > 60000);
+    shot(dir, "rosarium-listening");
+    tap(B_PLAY);
+    audio(50);
+    assert(settings.rosary_pos == 3 && speech.elapsed < 13000);
+    audio(240);
+    uint32_t last_bead_clock = speech.elapsed;
+    tap(B_PLAY);
+    audio(50);
+    assert(settings.rosary_pos == 4 && speech.elapsed < last_bead_clock);
+    tap(B_GLO);
+    turn(EN_SELECT, 14);
     while (mystery_set != 1) tap(B_EDIT);
     shot(dir, "rosarium-decade");
     tap(B_EDIT);
@@ -360,6 +377,7 @@ int main(int argc, char **argv)
                     check_layout("calendar title sweep");
                 }
             }
+    unsigned heard = 0;
     for (mystery_set = 0; mystery_set < 4; ++mystery_set)
         for (settings.rosary_pos = 0; settings.rosary_pos < missa_rosary_length(1); ++settings.rosary_pos) {
             prayer_text = false;
@@ -371,13 +389,34 @@ int main(int argc, char **argv)
                 church_body(0, 0);
                 check_layout("prayer text sweep");
             }
+            bead_started = true;
+            unsigned index = prayer_recording(settings.rosary_pos);
+            const missa_recording *clip = &missa_recordings[index];
+            if (clip->frames && !(heard & (1u << index))) {
+                heard |= 1u << index;
+                for (unsigned word = 0; word < clip->count; ++word) {
+                    shown_speech_clock = (clip->words[word].start + 19) / 20;
+                    church_body(0, 0);
+                    check_layout("spoken prayer sweep");
+                    if (shown_speech_clock >= 3) {
+                        shown_speech_clock -= 3;
+                        church_body(0, 0);
+                        check_layout("spoken prayer arc sweep");
+                    }
+                }
+            }
+            bead_started = false;
         }
     settings.mode = 2;
     for (score_selection = 0; score_selection < SCORE_COUNT; ++score_selection)
         for (player.part_mode = 0; player.part_mode < part_count(score_selection); ++player.part_mode)
             for (unsigned cursor = 0; cursor <= missa_scores[score_selection].count; ++cursor) {
+                shown_score_tick = cursor ? missa_scores[score_selection].events[cursor - 1].tick : 0;
                 church_body(cursor, 1);
                 check_layout(missa_scores[score_selection].title);
+                shown_score_tick += 12;
+                church_body(cursor, 1);
+                check_layout("Cantus arc sweep");
             }
     assert(cuts == 0);
     printf("Preview: capture and date/prayer/score sweeps passed layout checks; 0 canvas cuts; transport and save checks passed\n");

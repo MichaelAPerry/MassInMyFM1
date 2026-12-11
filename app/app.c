@@ -13,6 +13,7 @@
 #include "alma_score.h"
 #include "ave_regina_score.h"
 #include "regina_caeli_score.h"
+#include "voice_player.h"
 #define MISSA_MAGIC 0x4153534Du
 typedef struct {
     uint32_t magic;
@@ -25,11 +26,17 @@ static uint8_t redraw;
 static float phase, level, live_increment, timbre_gain[3] = {1.0f, 0.0f, 0.0f};
 static missa_player player;
 static uint8_t score_selection;
+#ifdef MISSA_HYMN_VERSES
+static unsigned hymn_verse;
+#endif
 /* Engineering test sequence: C-major arpeggio and simultaneous triad, NOT sacred repertoire. */
 static const missa_event test_score[] = {
     {0,60,100,1,0},{96,60,0,0,0},{96,64,100,1,0},{192,64,0,0,0},
     {192,67,100,1,0},{288,67,0,0,0},{288,60,92,1,0},{288,64,92,1,1},
     {288,67,92,1,2},{480,60,0,0,0},{480,64,0,0,1},{480,67,0,0,2}
+};
+static const missa_caption test_words[] = {
+    {0,96," Do"},{96,192," Mi"},{192,288," Sol"},{288,480," Do-Mi-Sol"}
 };
 static int32_t live_note = -1;
 static uint32_t held_keys;
@@ -37,12 +44,33 @@ static uint8_t mystery_set;
 static unsigned calendar_choice;
 static uint8_t prayer_page;
 static bool prayer_text;
+static missa_speech speech;
+static volatile unsigned speech_request;
+static volatile uint32_t speech_clock;
+static uint32_t shown_speech_clock;
+static bool bead_started;
 static bool board_dirty;
 static bool all_souls_black;
 static missa_observance day_observance;
 /* Audio publishes the number of dispatched events once per block. The UI
  * derives note highlights from the immutable score, without reading voices. */
 static volatile uint32_t audible_cursor;
+static volatile uint32_t audible_clock;
+static unsigned shown_score_tick;
+static volatile bool next_note_requested;
+
+static unsigned prayer_recording(unsigned position)
+{
+    static const uint8_t intro[] = {1,6,2,3,3,3,4};
+    static const uint8_t closing[] = {7,8,1};
+    if (position < MISSA_ROSARY_INTRO) return intro[position];
+    unsigned step = position - MISSA_ROSARY_INTRO;
+    if (step >= 5 * MISSA_ROSARY_DECADE_FATIMA)
+        return closing[step - 5 * MISSA_ROSARY_DECADE_FATIMA];
+    step %= MISSA_ROSARY_DECADE_FATIMA;
+    if (step < 2) return step ? 2 : 0;
+    return step < 12 ? 3 : step == 12 ? 4 : 5;
+}
 
 static void date_step(int dir) {
     if (dir > 0) {
@@ -69,22 +97,36 @@ static const struct {
     const missa_event *events;
     uint16_t count, end;
     const char *title, *source;
+    const missa_caption *words;
+    uint16_t word_count;
 } missa_scores[] = {
     {missa_salve_regina, MISSA_SALVE_COUNT, MISSA_SALVE_END,
-     "Salve Regina", "Simple tone / GregoBase"},
+     "Salve Regina", "Simple tone / GregoBase", missa_salve_regina_words, MISSA_COUNT(missa_salve_regina_words)},
     {missa_holy_god, MISSA_HOLY_GOD_COUNT, MISSA_HOLY_GOD_END,
-     "Holy God, We Praise Thy Name", "Grosser Gott / 1869"},
+     "Holy God, We Praise Thy Name", "Grosser Gott / 1869", NULL, 0},
     {test_score, sizeof test_score / sizeof *test_score, 480,
-     "Arpeggio and chord", "Practice exercise"},
+     "Arpeggio and chord", "Practice exercise", test_words, MISSA_COUNT(test_words)},
     {missa_alma, MISSA_ALMA_COUNT, MISSA_ALMA_END,
-     "Alma Redemptoris Mater", "Simple tone / GregoBase"},
+     "Alma Redemptoris Mater", "Simple tone / GregoBase", missa_alma_words, MISSA_COUNT(missa_alma_words)},
     {missa_ave_regina, MISSA_AVE_REGINA_COUNT, MISSA_AVE_REGINA_END,
-     "Ave Regina Caelorum", "Simple tone / GregoBase"},
+     "Ave Regina Caelorum", "Simple tone / GregoBase", missa_ave_regina_words, MISSA_COUNT(missa_ave_regina_words)},
     {missa_regina_caeli, MISSA_REGINA_CAELI_COUNT, MISSA_REGINA_CAELI_END,
-     "Regina Caeli", "Simple tone / GregoBase"},
+     "Regina Caeli", "Simple tone / GregoBase", missa_regina_caeli_words, MISSA_COUNT(missa_regina_caeli_words)},
 };
 
 enum { SCORE_COUNT = sizeof missa_scores / sizeof *missa_scores };
+static const missa_caption *score_words(unsigned *count)
+{
+#ifdef MISSA_HYMN_VERSES
+    if (score_selection == 1) {
+        *count = MISSA_HYMN_WORDS;
+        return missa_holy_god_verses[hymn_verse];
+    }
+#endif
+    *count = missa_scores[score_selection].word_count;
+    return missa_scores[score_selection].words;
+}
+
 static unsigned part_count(unsigned score)
 {
     return score == 1 ? 5u : 2u;
@@ -142,8 +184,21 @@ void app_panic(void) {
     missa_player_clear(&player);
     for (unsigned i = 0; i < MISSA_VOICES; ++i) player.voices[i].env = 0.0f;
     audible_cursor=0;
+    audible_clock=0;
+    next_note_requested=false;
+    speech_request=0;
+    speech_clock=0;
+    bead_started=false;
+    speech=(missa_speech){0};
 }
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
+    if (next_note_requested) {
+        next_note_requested = false;
+        missa_player_next_note(&player);
+    }
+    unsigned request = speech_request;
+    const missa_recording *wanted = request ? &missa_recordings[prayer_recording(request - 1)] : NULL;
+    if (wanted && !wanted->frames) wanted = NULL;
     if (live_note >= 0)
         live_increment = 440.0f * fm_exp2f((float)(live_note - 69) / 12.0f) / 44100.0f;
     float gain = (float)master_q12 / 4096.0f * 8388608.0f;
@@ -183,6 +238,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         }
         /* Preserve the normal signal and gently limit coincident voice peaks. */
         float mix = s * level * 0.68f + poly * score_gain;
+        if (wanted || speech.clip) mix += missa_speech_render(&speech, wanted, request);
         float magnitude = fm_fabsf(mix);
         if (magnitude > 0.67f) {
             float excess = magnitude - 0.67f;
@@ -193,6 +249,8 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         lr[2*i]=sample;lr[2*i+1]=sample;
     }
     audible_cursor = player.playing ? player.next : 0;
+    audible_clock = player.playing ? player.sample_clock : 0;
+    speech_clock = speech.command == request && wanted ? speech.elapsed : 0;
 }
 void app_say(const char *a,const char *b) {(void)a;(void)b;redraw=1;}
 static void input(void) {
@@ -225,6 +283,13 @@ static void input(void) {
         redraw = 1;
     }
     int32_t option_delta = plat_enc(EN_K2);
+#ifdef MISSA_HYMN_VERSES
+    if (settings.mode == 2 && score_selection == 1 && !player.playing && option_delta) {
+        int total = MISSA_HYMN_VERSES;
+        hymn_verse = (unsigned)(((int)hymn_verse + option_delta % total + total) % total);
+        redraw = 1;
+    }
+#endif
     if (settings.mode == 1 && option_delta) {
         unsigned count = missa_calendar_choices(settings.year, settings.month, settings.day);
         if (count > 1) {
@@ -259,7 +324,6 @@ static void input(void) {
             redraw=1;
         }
     }
-    if (pressed & (1u<<B_PLAY) && settings.mode==3 && settings.rosary_pos+1u<missa_rosary_length(1)) {settings.rosary_pos++;redraw=1;}
     if (pressed & (1u<<B_OCTDN)) date_step(-1);
     if (pressed & (1u<<B_OCTUP)) date_step(1);
     if (pressed & (1u<<B_SAVE)) save();
@@ -270,11 +334,14 @@ static void input(void) {
                                missa_scores[score_selection].count, player.tempo,
                                missa_scores[score_selection].end);
             audible_cursor=0;
+            audible_clock=0;
         }
         else player.paused=!player.paused;
         redraw=1;
     }
     if (pressed & (1u<<B_REC) && settings.mode==2 && player.playing) {missa_player_clear(&player);audible_cursor=0;redraw=1;}
+    if ((pressed & (1u << B_SEQ)) && settings.mode == 2 && player.paused)
+        next_note_requested = true;
     if (pressed & (1u<<B_SEQ) && settings.mode==3 && settings.rosary_pos) {settings.rosary_pos--;redraw=1;}
     if (settings.mode == 3 && (pressed & (1u << B_GLO))) {
         prayer_text = !prayer_text;
@@ -286,7 +353,23 @@ static void input(void) {
         redraw = 1;
     }
     if (settings.mode != old_mode) prayer_text = false;
-    if (settings.rosary_pos != old_position) prayer_page = 0;
+    if (settings.mode != old_mode || settings.rosary_pos != old_position) {
+        prayer_page = 0;
+        bead_started = false;
+        speech_request = 0;
+        speech_clock = 0;
+    }
+    if ((pressed & (1u << B_PLAY)) && settings.mode == 3) {
+        if (bead_started && settings.rosary_pos + 1u < missa_rosary_length(1))
+            ++settings.rosary_pos;
+        bead_started = true;
+        prayer_text = true;
+        prayer_page = 0;
+        missa_player_clear(&player);
+        speech_clock = 0;
+        speech_request = settings.rosary_pos + 1u;
+        redraw = 1;
+    }
     mystery_set = settings.mystery ? settings.mystery - 1u :
         missa_mystery_for_weekday(missa_calendar_weekday(settings.year, settings.month, settings.day));
     if (keys!=held_keys) {
@@ -325,9 +408,24 @@ void app_ui_init(void) {
 void app_frame(void) {
     static unsigned shown_cursor;
     static unsigned shown_status;
+    static unsigned shown_score_frame;
     input();
     const unsigned cursor = audible_cursor;
     const unsigned status = player.playing ? (player.paused ? 2u : 1u) : 0u;
+    uint32_t clock = status ? audible_clock : 0;
+    unsigned whole = clock / 44100u * player.tempo * 96u;
+    unsigned tick = whole / 60u + ((whole % 60u) * 44100u +
+                     (clock % 44100u) * player.tempo * 96u) / 2646000u;
+    unsigned score_frame = clock / 882u;
+    if (settings.mode == 2 && score_frame != shown_score_frame) {
+        unsigned words;
+        if (score_words(&words)) redraw = 1;
+    }
+    shown_score_frame = score_frame;
+    shown_score_tick = tick;
+    uint32_t prayer_clock = speech_clock / 882u;
+    if (settings.mode == 3 && prayer_text && prayer_clock != shown_speech_clock) redraw = 1;
+    shown_speech_clock = prayer_clock;
     if (settings.mode==2 && (cursor!=shown_cursor || status!=shown_status)) redraw=1;
     if (board_dirty) {
         day_observance = missa_calendar_choice(settings.year, settings.month, settings.day,

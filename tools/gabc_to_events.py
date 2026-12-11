@@ -7,6 +7,7 @@ This is deliberately NOT a general-purpose Gregorian notation renderer.
 """
 from __future__ import annotations
 import argparse
+import json
 from pathlib import Path
 import re
 import unicodedata
@@ -18,21 +19,29 @@ GATE_TICKS = 28
 
 
 def convert(text: str) -> tuple[list[tuple[int,int,int,int,int]], int]:
+    events, end, _ = convert_with_words(text)
+    return events, end
+
+
+def convert_with_words(text):
     if "%%" not in text:
         raise ValueError("missing GABC header terminator")
     body = text.split("%%",1)[1]
-    groups = re.findall(r"\(([^)]*)\)", body)
-    if not groups or groups[0] != "c4":
+    groups = re.findall(r"([^()]*)\(([^)]*)\)", body)
+    if not groups or groups[0][1] != "c4":
         raise ValueError("currently only initial c4 clef is supported")
     events: list[tuple[int,int,int,int,int]] = []
     tick = 0
-    for group in groups[1:]:
+    words = []
+    phrase = True
+    for label, group in groups[1:]:
         if not group:
             continue
         if group.startswith(("c1","c2","c3","c4","f1","f2","f3","f4")):
             raise ValueError("mid-score clef changes require manual handling")
         if group.startswith("::"):
             tick += 96
+            phrase = True
             continue
         if group.startswith(";"):
             tick += 64
@@ -50,6 +59,7 @@ def convert(text: str) -> tuple[list[tuple[int,int,int,int,int]], int]:
         clean = clean.replace("ix", "")
         if re.search(r"[xy#]", clean):
             raise ValueError(f"unsupported accidental/glyph in {group!r}")
+        start = tick
         for ch in clean:
             if ch not in MIDI:
                 continue
@@ -57,9 +67,19 @@ def convert(text: str) -> tuple[list[tuple[int,int,int,int,int]], int]:
             events.append((tick,note,100,1,0))
             events.append((tick+GATE_TICKS,note,0,0,0))
             tick += NOTE_TICKS
+        if tick > start:
+            label = re.sub(r"<[^>]+>|[{}*]", "", label)
+            space = label[:1].isspace()
+            label = re.sub(r"\s+([:;,])", r"\1", label.strip())
+            if label:
+                prefix = "\n" if phrase else " " if space else ""
+                words.append([start, tick, prefix + label])
+                phrase = False
+            elif words:
+                words[-1][1] = tick
     if not events or tick > 65000:
         raise ValueError("empty or oversized chant")
-    return sorted(events, key=lambda e:(e[0],e[3],e[1])), tick+32
+    return sorted(events, key=lambda e:(e[0],e[3],e[1])), tick+32, words
 
 
 def header(events: list[tuple[int,int,int,int,int]], end: int, symbol="salve_regina", source="ID 18969, Salve Regina simple tone") -> str:
@@ -92,7 +112,7 @@ def main() -> None:
     ap.add_argument("--symbol", default="salve_regina", choices=("salve_regina", "alma", "ave_regina", "regina_caeli"))
     args=ap.parse_args()
     text = args.source.read_text(encoding="utf-8")
-    events, end = convert(text)
+    events, end, words = convert_with_words(text)
     title = re.search(r"^name:\s*(.*?);", text, re.MULTILINE)[1]
     if args.symbol == "salve_regina":
         result = header(events, end)
@@ -100,6 +120,13 @@ def main() -> None:
         source_id = args.source.stem.rsplit("-", 1)[1]
         source = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
         result = header(events, end, args.symbol, f"ID {source_id}, {source}")
+    result += '#include "timed_text.h"\n'
+    result += f"static const missa_caption missa_{args.symbol}_words[] = {{\n"
+    for start, finish, label in words:
+        label = label.replace("æ", "ae").replace("œ", "oe")
+        label = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode()
+        result += f"    {{{start},{finish},{json.dumps(label)}}},\n"
+    result += "};\n"
     if args.check:
         if args.output.read_text(encoding="utf-8") != result:
             raise SystemExit("generated chant header is stale")

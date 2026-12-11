@@ -35,8 +35,11 @@ Adjust **ALGORITHM** before playing for 40–200 bpm. **FX** cycles organ, choir
 and bell. The FM-1 keyboard plays the selected timbre.
 
 For the four-part hymn, turn **PRESETS** while stopped to choose all voices
-or one voice. The SATB view shows one staff per voice. Gold marks notes
-currently sounding. [Music sources](MUSIC.md)
+or one voice. The SATB view uses a treble and bass grand staff. Gold marks
+notes currently sounding. In the Marian antiphons the gold dot follows
+the sung syllable beneath the staff. It stays with a syllable through its
+held notes. While paused, press **SEQ** to move to the next note or chord,
+then **PLAY** to resume. [Music sources](MUSIC.md)
 
 ![Cantus displaying four parts of Holy God, We Praise Thy Name](screens/cantus-hymn.png)
 
@@ -47,12 +50,18 @@ Sorrowful is Tuesday and Friday, Glorious is Wednesday and Sunday, and
 Luminous is Thursday. **EDIT** selects another set and **ENV** restores
 the daily default.
 
-**PLAY** moves to the next prayer and **SEQ** returns to the preceding one.
+**PLAY** starts the selected prayer. Press **PLAY** again to move to the
+next prayer and start it. **SEQ** returns to the preceding prayer.
 The mystery name appears with its decade. Each decade begins at a large
 Our Father bead and follows ten small beads. Gold marks the current location.
 The medal and cross mark the opening and closing prayers. Press **GLO**
-to open the prayer text and turn **SELECT** to turn pages. Press **GLO** again
-to return to the beads.
+to switch between the beads and the prayer text. When a recording plays,
+the text follows it and a gold dot marks the current word. The Creed and
+the announcements are read on screen. Turn **SELECT** to page through those
+prayers or any prayer opened for reading before pressing **PLAY**.
+[Audio notes](AUDIO.md)
 
 ![Rosarium on the first Luminous Mystery](screens/rosarium-decade.png)
 ![An open page of the Apostles’ Creed](screens/rosarium-prayer-text.png)
+
+![A gold dot following the words of the Our Father](screens/rosarium-listening.png)

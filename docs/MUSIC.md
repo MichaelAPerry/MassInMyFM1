@@ -21,6 +21,14 @@
 - Duration: 96 quarter-note beats, default 100 BPM.
 - Source score is historical and described as US public domain; the MISSA event transcription is provided under CC0. No modern copyrighted English liturgical texts or lyrics are bundled.
 - Compiler: `tools/parts_to_events.py` to `app/holy_god_score.h`.
+- English text source for the lyric underlay is Clarence A. Walworth,
+  *The Catholic Psalmist*, Dublin, 1858, p. 170. The firmware currently
+  plays the hymn without captions. The compiler accepts the checked
+  transcription in `data/hymns/holy-god-verses.txt`, with six lines per
+  stanza, blank lines between stanzas and `|` between syllables within
+  a word. It sets the verse to the soprano onsets and repeats the final
+  couplet with the setting. KNOB 2 selects a verse when a text is present.
+  [John Julian’s source reference](https://hymnary.org/person/Walworth_CA)
 - **Not** a mandated proper chant for every Mass. It is an optional traditional hymn.
 
 ### Three seasonal Marian antiphons
@@ -36,6 +44,10 @@ historic melody from each CC0 transcription with the same equal-note
 timing and phrase pauses as Salve Regina. The source GABC and generated
 headers are checked by `make -C tests`.
 [GregoBase licence and attribution](https://gregobase.selapa.net/?page_id=2)
+
+The generated chant headers retain syllable onsets and durations from
+the GABC note groups. The display uses the same Latin letters as the
+source and omits editorial accent marks for the device font.
 
 In Cantus, EDIT selects Alma Redemptoris Mater from Advent through February 2,
 Ave Regina Caelorum after February 2 through the Triduum, Regina Caeli in

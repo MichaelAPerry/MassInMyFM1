@@ -67,3 +67,17 @@ static void missa_player_step(missa_player *p) {
     }
     p->sample_clock++;
 }
+
+static inline void missa_player_next_note(missa_player *p)
+{
+    if (!p->playing || !p->paused) return;
+    for (unsigned i = p->next; i < p->count; ++i) {
+        const missa_event *event = &p->events[i];
+        if (!event->on || (p->part_mode && event->part + 1u != p->part_mode)) continue;
+        p->sample_clock = missa_tick_sample(event->tick, p->tempo);
+        p->paused = 0;
+        missa_player_step(p);
+        p->paused = 1;
+        return;
+    }
+}

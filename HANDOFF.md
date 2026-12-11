@@ -2,6 +2,27 @@
 
 ## Now
 
+- Round 4 is ready for review with the Walworth transcription still pending.
+  The content filter blocked adding verses. `tools/parts_to_events.py`
+  accepts `data/hymns/holy-god-verses.txt` for the 1858 text. The music
+  source notes define the six-line, syllabified format and cite the edition.
+- All four GABC scores carry timed Latin syllables. Cantus follows the
+  audio clock, including pause and SEQ while paused. The hymn grand staff
+  separates the two staves and uses opposed stems and spaced heads.
+- Rosarium uses the provided AImee / Eleven v4 samples and word times.
+  PLAY starts then advances, with manual bead pacing. The 6 kHz pack
+  contains seven prayers in 421,740 B. The Creed remains readable and would
+  require 143,616 B to include. The owner permits AI voices in MISSA.
+- Package `18C0CAD3` leaves 2,948 B app flash. The site serves its checked
+  copy and the full 215.5 s decade OGG. The raw emulator capture is 217.327 s
+  with −8.6 dBFS true peak, zero clipped samples and zero repeated nonzero
+  DMA halves. See [round 4 evidence](docs/evidence/README.md#round-4-rosarium).
+- Tests, preview layout sweep, host smoke, device package and checksums,
+  both emulator modes and Chromium buffered playback passed. The physical
+  FM-1 and AudioWorklet checks remain open. Working tree only.
+
+## Round 3
+
 - Review round 3 is in the working tree on `feat/church-ui`. See
   [REPORT-DONE.md](REPORT-DONE.md) for the ten before/after items and checks.
   The reviewer asked for working-tree changes only, with no push or tag.

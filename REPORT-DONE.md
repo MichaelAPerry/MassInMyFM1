@@ -51,3 +51,48 @@ The OTA loader is 13,739 B and the package is 616,895 B. Physical FM-1 flash,
 V15 rescue, save/reboot and audio remain hardware acceptance checks. Pages
 deployment awaits a workflow run. The 2029–2030 calendar projections await
 the corresponding USCCB annual editions.
+
+## Round 4
+
+- **Cantus.** The four GABC scores carry Latin syllable timings. The
+  gold dot holds through melismas and follows the text onto each new line.
+  PLAY pauses and resumes the note and text positions together. SEQ steps
+  to the next note or chord while paused. The keyboard exercise uses
+  solfège. [Playing](docs/evidence/round4-chant.png) ·
+  [Paused](docs/evidence/round4-chant-paused.png) ·
+  [Stepped](docs/evidence/round4-chant-next-note.png)
+- **Hymn.** The grand staff has a 14-pixel clear gap between the staves,
+  opposed stems and separate horizontal offsets for simultaneous heads.
+  The SATB generator accepts a syllabified verse transcription and aligns
+  it to soprano note onsets. The Walworth text is pending a supplied
+  transcription after the content filter blocked reproducing the verses.
+  The source edition is *The Catholic Psalmist*, Dublin, 1858, p. 170.
+  [Grand staff](docs/evidence/round4-hymn.png) · [Music source](docs/MUSIC.md)
+- **Rosarium.** PLAY starts the selected prayer. The next press starts
+  the next prayer. The gold dot follows the spoken words and the text
+  pages with it. The loop is about 88 × 54 px, with evenly spaced beads,
+  larger Our Father beads and a gold halo on the current station.
+  [Beads](docs/evidence/round4-rosarium.png) ·
+  [Spoken words](docs/evidence/round4-hail-mary.png)
+- **Flash.** Seven 6 kHz mono IMA ADPCM recordings occupy 421,740 B.
+  The Creed would require another 143,616 B, so its text is available
+  without a recording. The app uses **578,616 B of 581,564 B** and leaves
+  **2,948 B free**. [Bytes by prayer and voice credit](docs/AUDIO.md)
+- **Evidence.** The packaged decade contains the Our Father, ten Hail
+  Marys and Glory Be. It measured −19.0 LUFS and −8.6 dBFS true peak,
+  with zero clipped samples and zero repeated nonzero DMA halves.
+  [Listen](site/listen/rosarium-decade.ogg) ·
+  [Recording method and captures](docs/evidence/README.md#round-4-rosarium)
+- **Checks.** Existing Python and C tests, generated voice check,
+  240 × 240 layout sweeps, host smoke with prayer audio, device build
+  and SHA-256 checks, both fm1-emu runners and Chromium buffered
+  playback passed. The host compiler reported the existing fm1-base
+  warnings in `sense.c` and `plat_host.c`. Physical FM-1 playback and the
+  browser’s primary AudioWorklet path still need a run.
+  [Device build](docs/evidence/round4-device-build.txt) ·
+  [Emulator](docs/evidence/round4-emulator-run.txt)
+- **Screen review.** The dot and bead halo mark the current prayer or
+  music position. The page uses prayer names and transport controls,
+  and uses spacing and type to distinguish staff, text and controls.
+  The preview checked caption bounds and arcs and all 240 × 240 staff
+  windows. The site playback control sits with the other recordings.

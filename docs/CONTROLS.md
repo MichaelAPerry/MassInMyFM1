@@ -18,8 +18,10 @@
 | EDIT | Cantus | Select the seasonal Marian antiphon while stopped. |
 | PLAY | Cantus | Start, pause or resume. |
 | REC | Cantus | Stop. |
-| PLAY / SEQ | Rosarium | Advance / go back one prayer. |
-| SELECT | Rosarium | Move through prayers or turn a page in the prayer text. |
+| SEQ | Cantus, paused | Move to the next note or chord. PLAY resumes from there. |
+| PLAY | Rosarium | Start the selected prayer. Press again to move to the next prayer and start it. |
+| SEQ | Rosarium | Go back one prayer. |
+| SELECT | Rosarium | Move through beads or turn a page when reading a prayer without audio. |
 | GLO | Rosarium | Open or close the text of the current prayer. |
 | EDIT | Rosarium | Cycle the mystery sets. |
 | ENV | Rosarium | Return to the mystery set for the selected date. |

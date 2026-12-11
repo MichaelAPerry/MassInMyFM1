@@ -1,0 +1,24 @@
+c6342643691d89a2e046f81c99e63f19ef41657c4e85254558c14059a7120cbe  missa.fwsc
+time 217400 ms, 37438 audio halves (9584128 samples), LCD frames 10304
+Our Father, 10 Hail Marys and Glory Be
+Onsets (s): 1.925, 26.802, 44.559, 62.317, 80.074, 97.831, 115.589, 133.346, 151.104, 168.861, 186.619, 204.360
+Compared 16 seconds of PCM across all ten Hail Mary takes
+217.327 s, -8.69 dBFS, 2261 max adjacent-sample delta, 0 clipped samples, 0 repeated nonzero DMA halves
+
+Cantus transport capture
+time 4600 ms, 765 audio halves (195840 samples), LCD frames 88
+
+Hymn capture
+time 5000 ms, 834 audio halves (213504 samples), LCD frames 13
+
+Instruction-stepping smoke
+  0x02000e74  6914458
+cpu0: 9.4% in an ISR, 0.3% nested (23.2 M ISR instructions per emulated s)
+time 2400 ms, 22461 interrupts, 386 audio halves (98816 samples)
+interrupts by source: c0 irq 63 x22079, c0 irq 11 x382
+wav: smoke.wav (2.24 s)
+lcd frames=23 inverted=true display_on=true
+36 unknown MMIO accesses at 3 addresses (bring-up list, first 24):
+  read  @ 0x000100c0 first value=0x00000000 x1
+  read  @ 0x00040200 first value=0x00000000 x21
+  write @ 0x00040200 first value=0x00000000 x14

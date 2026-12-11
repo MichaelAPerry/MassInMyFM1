@@ -1,9 +1,9 @@
 # MISSA verification evidence
 
-The review 3 package identifies itself as `FM-1_6300`, build `EFADD669`.
-The device build, site installer and emulator all use SHA-256
+The review 3 package identified itself as `FM-1_6300`, build `EFADD669`.
+The device build, site installer and emulator used SHA-256
 `7dde3965e4e024041bf1341f3da2a4e89e6b91d4a6860b116caaf1522aa61829`.
-[Device build](device-build.txt) · [Site checksum](../../site/missa.fwsc.sha256)
+[Round 3 device build](device-build.txt)
 
 ## Audio
 
@@ -77,3 +77,32 @@ signal. Chromium also played the site OGG independently.
 [Browser Missa](browser-missa.png) · [Browser Cantus](browser-cantus.png) · [Browser checks](browser-run.txt)
 
 Physical audio, USB updating and V15 recovery await a hardware test.
+
+## Round 4 Rosarium
+
+Build `18C0CAD3` (`FM-1_6300`) supplied all the captures below and the
+site installer. The optimized fm1-emu runner pressed PLAY twelve times
+on the package, starting on the first Our Father. It recorded 217.327 s
+at 44.1 kHz. The site OGG trims 1.8 s of startup silence and folds the
+identical channels to mono. [Full decade](../../site/listen/rosarium-decade.ogg) ·
+[Package checksum](../../site/missa.fwsc.sha256) · [Build log](round4-device-build.txt)
+
+The decade measured −19.0 LUFS integrated and −8.6 dBFS true peak.
+The PCM check verified the order, minimum duration and quiet gap between
+all twelve prayers, and compared 16 seconds of all ten Hail Marys
+sample for sample. There were zero clipped samples and zero repeated
+nonzero 256-frame DMA halves. The maximum adjacent-sample change was
+2,261 counts. The instruction-stepping smoke booted the same package
+and captured 386 DMA halves. [Runner and checker output](round4-emulator-run.txt)
+
+```sh
+docs/evidence/capture-decade.sh /path/to/patched/fm1-emu
+python3 docs/evidence/check_decade.py build/emu/round4-decade/decade.wav
+```
+
+| Capture | Screen |
+| --- | --- |
+| Rosary loop and lit Our Father bead | [Rosarium](round4-rosarium.png) |
+| Word-following over a decade | [Our Father](round4-our-father.png) · [Hail Mary](round4-hail-mary.png) · [Glory Be](round4-glory-be.png) |
+| Cantus transport | [Playing](round4-chant.png) · [Paused](round4-chant-paused.png) · [After SEQ](round4-chant-next-note.png) |
+| Four-part hymn | [Grand staff](round4-hymn.png) |
