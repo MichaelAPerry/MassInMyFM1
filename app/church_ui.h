@@ -568,15 +568,16 @@ static void church_cantus(unsigned cursor, unsigned status)
     church_center(CHURCH_TRANSPORT_Y, &FONT_XS, line, status == 1 ? CHURCH_LIGHT : CHURCH_MUTED);
 }
 
-/* The five decades are spaced apart at the five larger Our Father beads. */
+/* Equal arc-length steps around a 58 × 42 px ellipse, with a gap for the medal.
+ * The first bead of each decade (every eleventh station) is larger. */
 static const uint8_t church_beads[55][2] = {
-    {114,104}, {110,103}, {106,103}, {102,103}, {99,102}, {95,100}, {91,99}, {88,97},
-    {85,96}, {82,94}, {79,92}, {77,90}, {76,87}, {76,84}, {77,81}, {78,78},
-    {80,76}, {83,74}, {86,72}, {90,71}, {93,69}, {97,68}, {100,67}, {104,66},
-    {108,66}, {112,65}, {116,65}, {120,65}, {124,65}, {128,65}, {132,66}, {136,66},
-    {140,67}, {143,68}, {147,69}, {151,71}, {154,72}, {157,74}, {160,76}, {162,78},
-    {163,81}, {164,84}, {164,87}, {163,90}, {161,92}, {158,94}, {155,96}, {152,97},
-    {149,99}, {145,100}, {141,102}, {138,103}, {134,103}, {130,103}, {126,104},
+    {112,104}, {109,104}, {107,103}, {105,102}, {102,101}, {100,99}, {98,98}, {96,96},
+    {94,94}, {93,92}, {92,89}, {91,87}, {91,84}, {91,81}, {92,79}, {93,76},
+    {94,74}, {96,72}, {98,70}, {100,69}, {102,67}, {105,66}, {107,65}, {110,64},
+    {112,64}, {115,63}, {117,63}, {120,63}, {123,63}, {125,63}, {128,64}, {130,64},
+    {133,65}, {135,66}, {138,67}, {140,69}, {142,70}, {144,72}, {146,74}, {147,76},
+    {148,79}, {149,81}, {149,84}, {149,87}, {148,89}, {147,92}, {146,94}, {144,96},
+    {142,98}, {140,99}, {138,101}, {135,102}, {133,103}, {130,104}, {128,104},
 };
 
 static void church_lit_bead(int x, int y, int radius)
@@ -614,8 +615,8 @@ static void church_rosary(void)
     for (unsigned i = 0; i < 54; ++i)
         church_line(church_beads[i][0], church_beads[i][1],
                     church_beads[i + 1][0], church_beads[i + 1][1], CHURCH_STONE);
-    church_line(120, 104, church_beads[0][0], church_beads[0][1], CHURCH_STONE);
-    church_line(120, 104, church_beads[54][0], church_beads[54][1], CHURCH_STONE);
+    church_line(120, 101, church_beads[0][0], church_beads[0][1], CHURCH_STONE);
+    church_line(120, 101, church_beads[54][0], church_beads[54][1], CHURCH_STONE);
     for (unsigned i = 0; i < 55; ++i) {
         if (i == active) continue;
         int x = church_beads[i][0], y = church_beads[i][1];
@@ -626,26 +627,26 @@ static void church_rosary(void)
         church_lit_bead(church_beads[active][0], church_beads[active][1], active % 11 ? 3 : 4);
 
     bool at_center = position == 6 || position == closing || position == closing + 1;
-    if (at_center) church_lit_bead(120, 104, 5);
-    else church_disc(120, 104, 5, CHURCH_BRASS);
-    church_disc(120, 104, 3, CHURCH_NAVE);
-    cv_rect(118, 103, 5, 1, CHURCH_BRASS);
-    cv_rect(120, 101, 1, 7, CHURCH_BRASS);
-    church_line(120, 109, 120, 132, CHURCH_STONE);
+    if (at_center) church_lit_bead(120, 101, 5);
+    else church_disc(120, 101, 5, CHURCH_BRASS);
+    church_disc(120, 101, 3, CHURCH_NAVE);
+    cv_rect(118, 100, 5, 1, CHURCH_BRASS);
+    cv_rect(120, 98, 1, 7, CHURCH_BRASS);
+    church_line(120, 106, 120, 125, CHURCH_STONE);
     for (unsigned i = 0; i < 4; ++i) {
-        int y = 112 + 5 * (int)i;
+        int y = 108 + 5 * (int)i;
         if (position == 5 - i) church_lit_bead(120, y, 2);
         else church_disc(120, y, i == 3 ? 2 : 1, CHURCH_BRASS);
     }
     bool at_cross = position < 2 || position == closing + 2;
-    if (at_cross) church_disc(120, 137, 6, RGB(119, 82, 41));
+    if (at_cross) church_disc(120, 130, 6, RGB(119, 82, 41));
     uint16_t cross = at_cross ? CHURCH_LIGHT : CHURCH_BRASS;
-    cv_rect(119, 131, 3, 12, cross);
-    cv_rect(115, 134, 11, 2, cross);
-    church_disc(120, 133, 1, CHURCH_INK);
-    church_line(116, 134, 120, 136, CHURCH_INK);
-    church_line(124, 134, 120, 136, CHURCH_INK);
-    cv_rect(120, 136, 1, 4, CHURCH_INK);
+    cv_rect(119, 124, 3, 12, cross);
+    cv_rect(115, 127, 11, 2, cross);
+    church_disc(120, 126, 1, CHURCH_INK);
+    church_line(116, 127, 120, 129, CHURCH_INK);
+    church_line(124, 127, 120, 129, CHURCH_INK);
+    cv_rect(120, 129, 1, 4, CHURCH_INK);
     CHURCH_FIGURE(NULL);
 }
 

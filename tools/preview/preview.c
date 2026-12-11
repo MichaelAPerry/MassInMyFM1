@@ -201,6 +201,8 @@ static void check_layout(const char *capture)
         if (text->left >= text->right) continue;
         assert(text->left >= 0 && text->right <= LCD_SIZE);
         assert(text->top >= 0 && text->bottom <= LCD_SIZE);
+        if (text->figure && strcmp(text->figure, "rosary") == 0)
+            assert(text->bottom <= LCD_SIZE - 6);
         if (text->figure && !dot && !caption) continue;
         const char *label = text->figure ? text->figure : text->label;
         if (dot) {
@@ -242,6 +244,43 @@ static void check_layout(const char *capture)
         }
     }
     assert(dots == (unsigned)(active_center >= 0));
+}
+
+static void check_rosary_highlight(unsigned position)
+{
+    const unsigned closing = MISSA_ROSARY_INTRO + 5 * MISSA_ROSARY_DECADE_FATIMA;
+    int x = 120, y = 101;
+    int loop_radius = 0;
+    if (position >= MISSA_ROSARY_INTRO && position < closing) {
+        unsigned index = position - MISSA_ROSARY_INTRO;
+        unsigned step = index % MISSA_ROSARY_DECADE_FATIMA;
+        unsigned bead = step < 2 ? 0 : step < 12 ? step - 1 : 10;
+        unsigned station = index / MISSA_ROSARY_DECADE_FATIMA * 11 + bead;
+        x = church_beads[station][0];
+        y = church_beads[station][1];
+        loop_radius = bead ? 3 : 4;
+    } else if (position < 2 || position == closing + 2) {
+        y = 130;
+    } else if (position < 6) {
+        y = 108 + 5 * (5 - (int)position);
+    }
+    y += LCD_SIZE - CANVAS_ROWS;
+
+    const struct layout_box *rosary = &layout->boxes[layout->count - 1];
+    assert(rosary->figure && strcmp(rosary->figure, "rosary") == 0);
+    int last_gold_row = -1;
+    for (int row = rosary->top; row < rosary->bottom; ++row) {
+        for (int col = rosary->left; col < rosary->right; ++col) {
+            if (screen[row][col] != CHURCH_LIGHT) continue;
+            assert(abs(col - x) <= 5 && abs(row - y) <= 6);
+            last_gold_row = row;
+        }
+    }
+    assert(last_gold_row >= 0);
+    if (loop_radius) {
+        assert(last_gold_row == y + loop_radius);
+        assert(screen[last_gold_row][x] == CHURCH_LIGHT);
+    }
 }
 
 static void tap(unsigned button)
@@ -427,6 +466,7 @@ int main(int argc, char **argv)
             prayer_text = false;
             church_body(0, 0);
             check_layout("rosary mystery sweep");
+            check_rosary_highlight(settings.rosary_pos);
             prayer_text = true;
             for (unsigned page = 0; page < 9; ++page) {
                 prayer_page = page;

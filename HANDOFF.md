@@ -2,12 +2,16 @@
 
 ## Now
 
-- Round 5 is in the working tree on `feat/church-ui`. Cantus and
+- Round 6 is in the working tree on `feat/church-ui`. Rosarium uses a
+  58 × 42 px loop with equal arc-length bead spacing and a centered
+  pendant. The highlighted crucifix leaves seven clear rows. The
+  preview sweeps all 320 bead screens. See [Round 6](REPORT-DONE.md#round-6).
+- Round 5 is committed as `2cd2285`. Cantus and
   Rosarium use a 5 px gold dot and gold current text. Cantus has a
   separate lyric band and the supplied Walworth verse follows the
   soprano melody. Prayer pages share 20 px leading. The Rosary pendant
   hangs on the medal’s centerline.
-- Build `FA763636` fits all eight prayers, including the Creed, in
+- The round 5 build `FA763636` fits all eight prayers, including the Creed, in
   417,384 B at 4.5 kHz. The generator edits only measured quiet runs
   and remaps the timestamps. App flash has 6,600 B free.
 - Tests, layout sweeps, host smoke, device build, all checksums and

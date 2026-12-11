@@ -142,3 +142,27 @@ and the staff and Rosary symbols serve the current task.
   A second pass with large-v3 matched all normalized Creed tokens.
   Physical FM-1 listening, installation and recovery remain open.
   [Audio notes](docs/AUDIO.md)
+
+## Round 6
+
+- **Rosary loop.** The bead centers trace a 58 × 42 px ellipse, about
+  1.38:1, with equal arc-length spacing before pixel rounding and an
+  opening for the medal. Each decade starts at a larger Our Father bead.
+  [First decade](docs/evidence/round6-decade.png) ·
+  [Fifth decade](docs/evidence/round6-fifth-decade.png)
+- **Clearance.** The pendant hangs on the medal’s centerline. The last
+  painted row is 231 for the crucifix and 232 with its highlight,
+  leaving eight and seven clear rows respectively on the 240 × 240
+  display. The figure clears the prayer and mystery titles in all
+  320 states. [Highlighted crucifix](docs/evidence/round6-crucifix.png)
+- **Verification.** The preview swept all 80 positions in each of four
+  mystery sets, checking title overlap, a six-row bottom margin and
+  the rendered highlight at the expected station. The existing Python
+  and C tests and generated-data checks passed. I reviewed all six changed
+  preview captures and eight packaged-firmware captures at 480 × 480.
+  Both fm1-emu runners reached the Rosarium bead screen.
+  The UI checklist found that gold marks the current station, the
+  existing prayer labels stay direct, and spacing separates the headings,
+  beads and pendant. Build `2C9817E3` leaves 6,600 B of app flash.
+  All build checksums and the site package checksum matched.
+  Physical FM-1 verification remains open.
