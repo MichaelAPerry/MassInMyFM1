@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MIT
- * MISSA M0 device shell built for fm1-base platform; no liturgical music yet.
+ * MISSA musical prayerbook for fm1-base.
  * This source uses the platform's unity-build graphical API.
  */
 #include <stdint.h>
 #include <string.h>
 #include "fastmath.h"
+#include "calendar.h"
 #include "rosary_steps.h"
 #include "music_engine.h"
 #include "salve_regina_score.h"
@@ -29,43 +30,65 @@ static const missa_event test_score[] = {
 };
 static int32_t live_note = -1;
 static uint32_t held_keys;
-static const char *const mode_name[4] = {"MISSA / MASS", "CALENDARIUM", "CANTUS", "ROSARIUM"};
-static const char *const mystery_name[4] = {"JOYFUL", "LUMINOUS", "SORROWFUL", "GLORIOUS"};
-static const char *const tone_name[3] = {"ORGAN", "CHOIR", "BELL"};
 static uint8_t mystery_set;
-static uint8_t is_leap(uint32_t y) { return (uint8_t)((y%4u == 0u && y%100u != 0u) || y%400u == 0u); }
-static uint8_t dim(uint32_t y,uint32_t m) {
-    static const uint8_t days[12] = {31,28,31,30,31,30,31,31,30,31,30,31};
-    return (uint8_t)(days[m-1u] + (m==2u && is_leap(y)));
-}
+static bool board_dirty;
+static bool all_souls_black;
+static missa_observance day_observance;
+/* Audio publishes the number of dispatched events once per block. The UI
+ * derives note highlights from the immutable score, without reading voices. */
+static volatile uint32_t audible_cursor;
+
 static void date_step(int dir) {
     if (dir > 0) {
-        if (++settings.day > dim(settings.year,settings.month)) {
+        if (settings.year == 2199 && settings.month == 12 && settings.day == 31) return;
+        if (++settings.day > missa_days_in_month(settings.year,settings.month)) {
             settings.day=1;
             if (++settings.month>12) {settings.month=1;settings.year++;}
         }
     } else {
+        if (settings.year == 1900 && settings.month == 1 && settings.day == 1) return;
         if (settings.day>1) settings.day--;
         else {
-            if (settings.month==1) {settings.month=12;if (settings.year>1900) settings.year--;}
+            if (settings.month==1) {settings.month=12;settings.year--;}
             else settings.month--;
-            settings.day=dim(settings.year,settings.month);
+            settings.day=(uint8_t)missa_days_in_month(settings.year,settings.month);
         }
     }
+    board_dirty=true;
     redraw=1;
 }
+
+static const struct {
+    const missa_event *events;
+    uint16_t count, end;
+    const char *title, *source;
+} missa_scores[] = {
+    {missa_salve_regina, MISSA_SALVE_COUNT, MISSA_SALVE_END,
+     "Salve Regina", "Simple tone / GregoBase"},
+    {missa_holy_god, MISSA_HOLY_GOD_COUNT, MISSA_HOLY_GOD_END,
+     "Holy God, We Praise Thy Name", "Grosser Gott / 1869"},
+    {test_score, sizeof test_score / sizeof *test_score, 480,
+     "Arpeggio and chord", "Practice exercise"},
+};
+
 static void save(void) { (void)plat_store_save(OBJ_SETTINGS,&settings,sizeof settings); }
 void app_init(void) {
     if (plat_store_load(OBJ_SETTINGS,&settings,sizeof settings)!=(int)sizeof settings ||
         settings.magic!=MISSA_MAGIC || settings.year<1900 || settings.year>2199 ||
         settings.month<1 || settings.month>12 || settings.day<1 ||
-        settings.day>dim(settings.year,settings.month) || settings.mode>3 || settings.tone>2) {
+        settings.day>missa_days_in_month(settings.year,settings.month) || settings.mode>3 || settings.tone>2) {
         settings=(missa_settings_t){MISSA_MAGIC,2026,11,2,0,0,0};
     }
+    if (settings.rosary_pos >= missa_rosary_length(1)) settings.rosary_pos = 0;
     player.tempo=100u;
     player.timbre=settings.tone;
 }
-void app_panic(void) {live_note=-1; level=0.0f;missa_player_clear(&player);}
+void app_panic(void) {
+    live_note=-1;
+    level=0.0f;
+    missa_player_clear(&player);
+    audible_cursor=0;
+}
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     float inc=live_note>=0 ? 440.0f*fm_exp2f((float)(live_note-69)/12.0f)/44100.0f : 0.0f;
     float gain=(float)master_q12/4096.0f*2600000.0f;
@@ -94,6 +117,7 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
         int32_t sample=(int32_t)((s*level+poly*0.12f)*gain);
         lr[2*i]=sample;lr[2*i+1]=sample;
     }
+    audible_cursor = player.playing ? player.next : 0;
 }
 void app_say(const char *a,const char *b) {(void)a;(void)b;redraw=1;}
 static void input(void) {
@@ -105,98 +129,95 @@ static void input(void) {
     int32_t tempo_delta=plat_enc(EN_ALGO);
     if(tempo_delta && !player.playing) {
         int tempo=(int)player.tempo+tempo_delta*5;
-        player.tempo=(uint16_t)clamp(tempo,40,200);
-        redraw=1;
+        uint16_t next_tempo=(uint16_t)clamp(tempo,40,200);
+        redraw |= settings.mode==2 && next_tempo!=player.tempo;
+        player.tempo=next_tempo;
     }
     if(plat_enc(EN_PRESET) && !player.playing) {
         player.part_mode=(uint8_t)((player.part_mode+1u)%(score_selection==1u?5u:2u));
-        redraw=1;
+        redraw |= settings.mode==2 && score_selection!=0;
     }
     if(plat_enc(EN_K1) && !player.playing) {
         score_selection=(uint8_t)((score_selection+1u)%3u);
         player.part_mode=0u;
-        redraw=1;
+        redraw |= settings.mode==2;
     }
     (void)plat_enc(EN_K2);(void)plat_enc(EN_K3);(void)plat_enc(EN_K4);
     if (settings.mode==1 && d) { int step=d>0?1:-1;while(d){date_step(step);d-=step;} }
     else if (settings.mode==3 && d) {
         int n=(int)settings.rosary_pos+d;
-        settings.rosary_pos=(uint8_t)clamp(n,0,(int)missa_rosary_length(1)-1);
-        redraw=1;
-    } else if(d) {settings.mode=(uint8_t)clamp((int)settings.mode+d,0,3);redraw=1;}
-    if (pressed & (1u<<B_HOME)) {settings.mode=0;redraw=1;}
+        uint8_t next_pos=(uint8_t)clamp(n,0,(int)missa_rosary_length(1)-1);
+        redraw |= settings.rosary_pos!=next_pos;
+        settings.rosary_pos=next_pos;
+    } else if(d) {
+        uint8_t next_mode=(uint8_t)clamp((int)settings.mode+d,0,3);
+        redraw |= settings.mode!=next_mode;
+        settings.mode=next_mode;
+    }
+    if (pressed & (1u<<B_HOME)) {redraw |= settings.mode!=0;settings.mode=0;}
     if (pressed & (1u<<B_SEL)) {settings.mode=(settings.mode+1u)%4u;redraw=1;}
-    if (pressed & (1u<<B_EDIT)) {mystery_set=(mystery_set+1u)%4u;redraw=1;}
+    if (pressed & (1u<<B_EDIT)) {
+        if (settings.mode==1 && settings.month==11 && settings.day==2) {
+            all_souls_black = !all_souls_black;
+            board_dirty=true;
+            redraw=1;
+        } else if (settings.mode==3) {
+            mystery_set=(mystery_set+1u)%4u;
+            redraw=1;
+        }
+    }
     if (pressed & (1u<<B_PLAY) && settings.mode==3 && settings.rosary_pos+1u<missa_rosary_length(1)) {settings.rosary_pos++;redraw=1;}
     if (pressed & (1u<<B_OCTDN)) date_step(-1);
     if (pressed & (1u<<B_OCTUP)) date_step(1);
     if (pressed & (1u<<B_SAVE)) save();
-    if (pressed & (1u<<B_FX)) {settings.tone=(settings.tone+1u)%3u;player.timbre=settings.tone;redraw=1;}
+    if (pressed & (1u<<B_FX)) {settings.tone=(settings.tone+1u)%3u;player.timbre=settings.tone;redraw |= settings.mode==2;}
     if (pressed & (1u<<B_PLAY) && settings.mode==2) {
         if(!player.playing) {
-            if(score_selection==0)missa_player_start(&player,missa_salve_regina,MISSA_SALVE_COUNT,player.tempo?player.tempo:100,MISSA_SALVE_END);
-            else if(score_selection==1)missa_player_start(&player,missa_holy_god,MISSA_HOLY_GOD_COUNT,player.tempo?player.tempo:100,MISSA_HOLY_GOD_END);
-            else missa_player_start(&player,test_score,(uint16_t)(sizeof test_score/sizeof test_score[0]),player.tempo?player.tempo:100,480);
+            missa_player_start(&player, missa_scores[score_selection].events,
+                               missa_scores[score_selection].count, player.tempo,
+                               missa_scores[score_selection].end);
+            audible_cursor=0;
         }
         else player.paused=!player.paused;
         redraw=1;
     }
-    if (pressed & (1u<<B_REC) && settings.mode==2) {missa_player_clear(&player);redraw=1;}
+    if (pressed & (1u<<B_REC) && settings.mode==2 && player.playing) {missa_player_clear(&player);audible_cursor=0;redraw=1;}
     if (pressed & (1u<<B_SEQ) && settings.mode==3 && settings.rosary_pos) {settings.rosary_pos--;redraw=1;}
     if (keys!=held_keys) {
         if(keys) {for(int k=0;k<NKEYS;k++) if(keys & (1u<<k)) {live_note=53+k;break;}}
         else live_note=-1;
-        held_keys=keys;redraw=1;
+        held_keys=keys;
     }
     previous_buttons=buttons;
     plat_leds(buttons,keys);
 }
 void app_input_only(void) {input();}
-void app_ui_init(void) {touch_on(1);lcd_fill(0,0,240,240,C_BLACK);redraw=1;}
+#include "church_ui.h"
+
+void app_ui_init(void) {
+    touch_on(1);
+    lcd_fill(0,0,240,240,C_BLACK);
+    board_dirty=true;
+    redraw=1;
+}
+
 void app_frame(void) {
-    char date_text[32],number[12];
+    static unsigned shown_cursor;
+    static unsigned shown_status;
     input();
-    if(!redraw)return;
-    redraw=0;
-    cv_begin(240,240,C_BLACK);
-    cv_rect(0,0,240,36,RGB(105,22,48));
-    cv_text(12,8,&FONT_B,"MISSA",C_WHITE);
-    cv_text(12,44,&FONT_B,mode_name[settings.mode],C_WHITE);
-    date_text[0]=(char)('0'+settings.month/10);
-    date_text[1]=(char)('0'+settings.month%10);date_text[2]='/';
-    date_text[3]=(char)('0'+settings.day/10);date_text[4]=(char)('0'+settings.day%10);date_text[5]='/';
-    for(int i=0;i<4;i++)date_text[6+i]=(char)('0'+(settings.year/(i==0?1000:i==1?100:i==2?10:1))%10);
-    date_text[10]=0;
-    cv_text(12,76,&FONT_B,date_text,C_WHITE);
-    if(settings.mode==3) {
-        cv_text(12,110,&FONT_XS,mystery_name[mystery_set],C_WHITE);
-        number[0]='P';number[1]='R';number[2]='A';number[3]='Y';number[4]=' ';
-        number[5]=(char)('0'+settings.rosary_pos/10);
-        number[6]=(char)('0'+settings.rosary_pos%10);number[7]=0;
-        cv_text(12,134,&FONT_B,number,C_WHITE);
-        cv_text(12,153,&FONT_XS,missa_rosary_prayer(settings.rosary_pos,1),C_WHITE);
-        cv_text(12,181,&FONT_XS,"PLAY NEXT / SEQ PREV",C_WHITE);
-    } else if(settings.mode==2) {
-        cv_text(12,110,&FONT_XS,score_selection==0?"SALVE REGINA":score_selection==1?"HOLY GOD WE PRAISE":"ENGINEERING DEMO",C_WHITE);
-        cv_text(12,129,&FONT_XS,score_selection==0?"SIMPLE TONE / CC0":score_selection==1?"GROSSER GOTT / SATB":"NOT LITURGICAL",C_WHITE);
-        cv_text(12,150,&FONT_XS,player.playing?(player.paused?"PAUSED":"PLAYING"):"STOPPED",C_WHITE);
-        {
-            uint16_t bpm=player.tempo?player.tempo:100;
-            char bpm_text[8]="BPM 000";
-            bpm_text[4]=(char)('0'+bpm/100u%10u);
-            bpm_text[5]=(char)('0'+bpm/10u%10u);
-            bpm_text[6]=(char)('0'+bpm%10u);
-            cv_text(146,150,&FONT_XS,bpm_text,C_WHITE);
-        }
-        static const char *const part_labels[5]={"ALL PARTS","SOPRANO","ALTO","TENOR","BASS"};
-        cv_text(12,170,&FONT_XS,score_selection==1?part_labels[player.part_mode]:(player.part_mode?"MELODY":"ALL PARTS"),C_WHITE);
-        cv_text(164,170,&FONT_XS,tone_name[settings.tone],C_WHITE);
-        cv_text(12,188,&FONT_XS,"K1 SCORE / PRESET PART",C_WHITE);
-        cv_text(12,132,&FONT_XS,"KEYS: LIVE SYNTH",C_WHITE);
-    } else {
-        cv_text(12,110,&FONT_XS,"CALENDAR: PROVISIONAL",C_WHITE);
-        cv_text(12,132,&FONT_XS,"OCT +/-: DATE",C_WHITE);
+    const unsigned cursor = audible_cursor;
+    const unsigned status = player.playing ? (player.paused ? 2u : 1u) : 0u;
+    if (settings.mode==2 && (cursor!=shown_cursor || status!=shown_status)) redraw=1;
+    if (board_dirty) {
+        day_observance = missa_calendar(settings.year, settings.month, settings.day,
+                                        false, all_souls_black);
+        church_board();
+        board_dirty=false;
+        redraw=1;
     }
-    cv_text(12,208,&FONT_XS,"SEL: MODE  SAVE: DATE",C_WHITE);
-    cv_blit(0,0);
+    if (!redraw) return;
+    redraw=0;
+    shown_cursor=cursor;
+    shown_status=status;
+    church_body(cursor, status);
 }

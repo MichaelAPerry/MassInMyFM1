@@ -6,10 +6,12 @@ A Roman Catholic musical prayerbook, devotional Rosary companion, and tiny sacre
 
 ## Current modes
 
-- **Missa** — shell for the Mass-oriented interface. Its complete Order-of-Mass music list and links to the USCCB calendar remain unfinished.
-- **Calendarium** — manually selectable dates; Python reference Gregorian Easter/Advent and partial/provisional observances, **not yet** a completed device observance engine.
-- **Cantus** — plays sourced pitch transcriptions of *Salve Regina* (simple tone, Gregorian chant) and *Holy God, We Praise Thy Name* (historic 4-part GROSSER GOTT harmony). Offers organ-like, choir-like and bell-like synthetic timbres, tempo, start/pause/stop, and SATB part isolation.
-- **Rosarium** — device prayer labels and previous/next progress; Python reference defines all 20 mysteries, and C includes the complete 80-step sequence (including optional Fatima prayers). Device screen does not yet present full metadata, seasonal rules, or auto-saving every step.
+- **Missa** — a parish board and altar with the day's observance, rank and liturgical colour. The Order-of-Mass music list remains unfinished.
+- **Calendarium** — the selected date, season, liturgical colour and Lectionary cycles. OCT +/− changes the date. EDIT on All Souls switches between violet and black for the session.
+- **Cantus** — *Salve Regina* (simple tone, Gregorian chant) and *Holy God, We Praise Thy Name* (GROSSER GOTT in four parts). A four-line staff follows the notes during playback. Organ, choir and bell timbres, tempo, pause/stop, and SATB part isolation are available.
+- **Rosarium** — a five-decade rosary with the current bead and prayer shown. EDIT changes the mystery set. PLAY moves forward and SEQ moves back. SAVE keeps the selected date and Rosary position.
+
+SEL cycles the modes and HOME returns to Missa. To generate the [240×240 screen previews](docs/screens/), run `make -C tools/preview`.
 
 ## Sources and license
 
@@ -28,9 +30,7 @@ Both musical works are identifiable historical compositions, not generative imit
 ## Run reference tests
 
 ```sh
-python3 -m unittest discover -s tests -v
-cc -std=c99 -Wall -Wextra -Werror tests/music_c.c -o /tmp/missa-music && /tmp/missa-music
-cc -std=c99 -Wall -Wextra -Werror tests/rosary_c.c -o /tmp/missa-rosary && /tmp/missa-rosary
+make -C tests
 ```
 
 CI workflows: [reference tests](.github/workflows/tests.yml), [FM-1 host simulator and scripted audio test](.github/workflows/host.yml).

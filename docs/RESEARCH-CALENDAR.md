@@ -36,8 +36,11 @@ Lower numbers take precedence. Norm 5 governs ordinary Sunday transfers. Under n
 | 12 | Optional memorials, with restricted commemoration on days in entry 9 |
 | 13 | Other weekdays of Advent, Christmas, Easter and Ordinary Time as specified in the norms |
 
-## Python scope
+## Reference and device scope
 
 The fixture uses civil years and cites the PDF page for each date. The 2028 edition includes December 2027 because that liturgical year starts in Advent. The Python API takes an explicit `ascension_thursday` flag and defaults to Sunday. The St. Joseph Holy Week calculation follows the verified 2008 U.S. precedent. A future year-specific decree would need to be checked against that year's Ordo.
 
-Obligations, dispensations, automatic province selection, the full precedence table, other local propers, memorials, Lectionary cycle corrections and time-of-day boundaries remain outside this change. Most weekday results remain provisional. The C app does not consume the Python calendar.
+Obligations, dispensations, automatic province selection, the full precedence table, other local propers, memorials, Lectionary cycle corrections and time-of-day boundaries remain outside this change. Most weekday results remain provisional. The C engine ports the Python rules and checks the same date fixture. The
+device uses Sunday Ascension. It shows optional rose on the third Sunday of
+Advent and the fourth Sunday of Lent. Violet is the default for All Souls,
+with optional black available through EDIT in Calendarium.

@@ -88,6 +88,8 @@ def observance(d: date, *, ascension_thursday: bool = False) -> Observance:
         e + timedelta(days=63): ("Corpus Christi", "solemnity", "white", "Ordinary Time"),
         advent - timedelta(days=7): ("Christ the King", "solemnity", "white", "Ordinary Time"),
         advent: ("First Sunday of Advent", "sunday", "violet", "Advent"),
+        advent + timedelta(days=14): ("Third Sunday of Advent", "sunday", "rose", "Advent"),
+        e - timedelta(days=21): ("Fourth Sunday of Lent", "sunday", "rose", "Lent"),
         epiphany: ("Epiphany of the Lord", "solemnity", "white", "Christmas"),
         baptism: ("Baptism of the Lord", "feast", "white", "Christmas"),
         annunciation: ("Annunciation of the Lord", "solemnity", "white", season),
