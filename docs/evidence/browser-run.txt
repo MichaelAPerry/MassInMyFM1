@@ -1,0 +1,4 @@
+Installer auto-fetch, hash rejection, local fallback, wrong stock file and SysEx request passed.
+start status: starting audio… []
+Browser emulator audible peak window: 0.3721923828125
+Desktop and mobile screens, actual Wasm firmware boot and playback, OGG playback passed.

@@ -146,7 +146,10 @@ void app_panic(void) {
 void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
     if (live_note >= 0)
         live_increment = 440.0f * fm_exp2f((float)(live_note - 69) / 12.0f) / 44100.0f;
-    float gain = (float)master_q12 / 4096.0f * 2600000.0f;
+    float gain = (float)master_q12 / 4096.0f * 8388608.0f;
+    bool ensemble = score_selection == 1 && !player.part_mode;
+    bool practice = score_selection == 2 && !player.part_mode;
+    float score_gain = ensemble ? 0.188f : practice ? 0.33f : 0.69f;
     for (uint32_t i = 0; i < n; ++i) {
         float target = live_note >= 0 ? 1.0f : 0.0f;
         level += (target - level) * 0.004f;
@@ -178,7 +181,15 @@ void app_render(int32_t *lr,uint32_t n,uint32_t master_q12) {
             if (timbre_gain[2] > 0.0005f) wave += 0.45f * timbre_gain[2] * fm_sinf(4.0f * angle);
             poly += wave * voice->env * ((float)voice->velocity / 127.0f);
         }
-        int32_t sample=(int32_t)((s*level+poly*0.22f)*gain);
+        /* Preserve the normal signal and gently limit coincident voice peaks. */
+        float mix = s * level * 0.68f + poly * score_gain;
+        float magnitude = fm_fabsf(mix);
+        if (magnitude > 0.67f) {
+            float excess = magnitude - 0.67f;
+            float limited = 0.67f + excess / (1.0f + excess / 0.28f);
+            mix = mix < 0.0f ? -limited : limited;
+        }
+        int32_t sample = (int32_t)(mix * gain);
         lr[2*i]=sample;lr[2*i+1]=sample;
     }
     audible_cursor = player.playing ? player.next : 0;
@@ -288,6 +299,21 @@ static void input(void) {
 }
 void app_input_only(void) {input();}
 #include "church_ui.h"
+
+#ifdef APP_SPLASH
+void app_splash(void)
+{
+    cv_begin(240, CHURCH_BOARD_ROWS, CHURCH_WALL);
+    church_masonry(0, CHURCH_BOARD_ROWS, MISSA_VIOLET);
+    church_rose(MISSA_VIOLET, 61);
+    cv_blit(0, 0);
+    cv_begin(240, CHURCH_BODY_ROWS, CHURCH_WALL);
+    church_masonry(CHURCH_BOARD_ROWS, CHURCH_BODY_ROWS, MISSA_VIOLET);
+    church_center(12, &FONT_L, "MISSA", CHURCH_BRASS);
+    cv_blit(0, CHURCH_BOARD_ROWS);
+}
+
+#endif
 
 void app_ui_init(void) {
     touch_on(1);

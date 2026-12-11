@@ -75,15 +75,21 @@ static int church_inner_edge(int y)
     return span > 12 ? 131 - span : 120;
 }
 
-static uint16_t church_interior(int x, int y)
+static uint16_t church_interior(int x, int y, missa_color color)
 {
-    int dx = x - 120;
-    int light = 12 - y / 20 - (dx < 0 ? -dx : dx) / 13;
-    if (light < 0) light = 0;
-    uint16_t glass = church_colors[day_observance.color].glass;
-    return RGB(24 + light * (glass >> 11) / 22,
-               19 + light * ((glass >> 5) & 63) / 44,
-               16 + light * (glass & 31) / 22);
+    int dx = 120 - x;
+    int beam = 25 - y / 9 - dx / (3 + y / 22);
+    if (beam < 0) beam = 0;
+    int warmth = 8;
+    if (settings.mode == 0 && y > 116) {
+        int candle = x < 77 ? 77 - x : x - 77;
+        int height = y < 146 ? 146 - y : y - 146;
+        warmth += clamp(31 - candle - height / 2, 0, 31);
+    }
+    uint16_t glass = church_colors[color].glass;
+    return RGB(25 + warmth + beam * (glass >> 11) / 27,
+               20 + warmth / 2 + beam * ((glass >> 5) & 63) / 54,
+               18 + warmth / 5 + beam * (glass & 31) / 27);
 }
 
 static char *church_append(char *dst, const char *src)
@@ -101,12 +107,12 @@ static void church_digits(char *text, unsigned length, unsigned value)
     }
 }
 
-static void church_masonry(int offset, int rows)
+static void church_masonry(int offset, int rows, missa_color color)
 {
     for (int row = 0; row < rows; ++row) {
         int y = row + offset, inner = church_inner_edge(y);
         if (y < 4) continue;
-        int outer = inner > 12 ? inner - 12 : 6;
+        int outer = inner > 17 ? inner - 17 : 1;
         if (y < 9) outer = church_inner_edge(y + 4) - 3;
 
         for (int side = 0; side < 2; ++side) {
@@ -116,48 +122,51 @@ static void church_masonry(int offset, int rows)
                 int depth = side ? w - 1 - column : column;
                 int course = y < 70 ? y + (70 - y) * depth / 110 : y;
                 bool joint = y < 70 ? course % 9 == 4 : (course - 70) % 17 == 0;
-                uint16_t face = depth == 1 ? CHURCH_EDGE : CHURCH_STONE;
-                if (joint || depth >= w - 2) face = CHURCH_SHADOW;
+                uint16_t face = CHURCH_STONE;
+                if (depth < 3 || depth >= w - 3) face = CHURCH_SHADOW;
+                else if (depth == 3 || depth == w - 5) face = CHURCH_EDGE;
+                else if (depth < w - 6)
+                    face = ((course / 17) & 1) ? RGB(121, 109, 93) : RGB(130, 117, 99);
+                if (joint) face = RGB(48, 43, 39);
                 cv_rect(x + column, row, 1, 1, face);
             }
         }
         for (int x = inner; x < 120; x += 4) {
             int w = x + 4 > 120 ? 120 - x : 4;
-            uint16_t color = church_interior(x, y);
-            cv_rect(x, row, w, 1, color);
-            cv_rect(240 - x - w, row, w, 1, color);
+            uint16_t lit = church_interior(x, y, color);
+            cv_rect(x, row, w, 1, lit);
+            cv_rect(240 - x - w, row, w, 1, lit);
         }
     }
 }
 
-static void church_rose(void)
+static void church_rose(missa_color c, int center)
 {
     static const int8_t lobes[8][2] = {
         {0,-14}, {10,-10}, {14,0}, {10,10}, {0,14}, {-10,10}, {-14,0}, {-10,-10}
     };
-    missa_color c = day_observance.color;
     CHURCH_FIGURE("rose window");
-    church_disc(120, 34, 23, CHURCH_SHADOW);
-    church_disc(120, 34, 22, CHURCH_EDGE);
-    church_disc(120, 34, 20, CHURCH_NAVE);
-    church_disc(120, 34, 19, church_colors[c].shade);
+    church_disc(120, center, 23, CHURCH_SHADOW);
+    church_disc(120, center, 22, CHURCH_EDGE);
+    church_disc(120, center, 20, CHURCH_NAVE);
+    church_disc(120, center, 19, church_colors[c].shade);
     for (unsigned i = 0; i < 8; ++i) {
         int dx = lobes[i][0], dy = lobes[i][1];
-        int x = 120 + dx, y = 34 + dy;
-        church_line(120, 34, 120 + dx * 4 / 3, 34 + dy * 4 / 3, CHURCH_NAVE);
+        int x = 120 + dx, y = center + dy;
+        church_line(120, center, 120 + dx * 4 / 3, center + dy * 4 / 3, CHURCH_NAVE);
         for (int radius = 6; radius < 14; ++radius)
-            church_disc(120 + dx * radius / 14, 34 + dy * radius / 14,
+            church_disc(120 + dx * radius / 14, center + dy * radius / 14,
                         1 + (radius - 6) / 2, CHURCH_NAVE);
         for (int radius = 7; radius < 14; ++radius)
-            church_disc(120 + dx * radius / 14, 34 + dy * radius / 14,
+            church_disc(120 + dx * radius / 14, center + dy * radius / 14,
                         (radius - 6) / 2, church_colors[c].cloth);
         church_disc(x, y, 6, CHURCH_NAVE);
         church_disc(x, y, 5, i % 2 ? church_colors[c].cloth : church_colors[c].glass);
         church_line(x - dy / 4, y + dx / 4, x + dy / 4, y - dx / 4, CHURCH_SHADOW);
     }
-    church_disc(120, 34, 7, CHURCH_NAVE);
-    church_disc(120, 34, 5, church_colors[c].glass);
-    church_disc(120, 34, 2, church_colors[c].cloth);
+    church_disc(120, center, 7, CHURCH_NAVE);
+    church_disc(120, center, 5, church_colors[c].glass);
+    church_disc(120, center, 2, church_colors[c].cloth);
     CHURCH_FIGURE(NULL);
 }
 
@@ -196,8 +205,8 @@ static void church_board(void)
     memcpy(date + 3, months[settings.month - 1], 3);
     church_digits(date + 7, 4, settings.year);
     cv_begin(240, CHURCH_BOARD_ROWS, CHURCH_WALL);
-    church_masonry(0, CHURCH_BOARD_ROWS);
-    church_rose();
+    church_masonry(0, CHURCH_BOARD_ROWS, day_observance.color);
+    church_rose(day_observance.color, 34);
     church_center(55, &FONT_XS, date, CHURCH_BRASS);
     church_day_name();
     cv_blit(0, 0);
@@ -273,86 +282,141 @@ static void church_calendar_body(void)
     church_center(122, &FONT_XS, "OCT- / OCT+", CHURCH_MUTED);
 }
 
-static int church_pitch_y(unsigned note, unsigned part, int middle)
+/* Diatonic coordinates count from MIDI C-1. B-flat shares B's position. */
+static int church_pitch(unsigned note)
 {
     static const uint8_t steps[] = {0,0,1,1,2,3,3,4,4,5,5,6};
-    static const int hymn_centers[] = {41,37,33,28};
-    int step = (int)(note / 12) * 7 + steps[note % 12];
-    return middle - (step - (score_selection == 1 ? hymn_centers[part] : 36));
+    return (int)(note / 12) * 7 + steps[note % 12];
 }
 
-static void church_note(const missa_event *event, int x, int middle, bool sounding)
+typedef struct {
+    int y, pitch, half_space, lines;
+    char clef;
+} church_stave;
+
+static void church_draw_stave(church_stave stave)
 {
-    int y = church_pitch_y(event->note, event->part, middle);
-    int first_line = middle - 4;
-    for (int ledger = first_line - 2; ledger >= y; ledger -= 2)
-        cv_rect(x - 4, ledger, 9, 1, CHURCH_STONE);
-    for (int ledger = middle + 6; ledger <= y; ledger += 2)
-        cv_rect(x - 4, ledger, 9, 1, CHURCH_STONE);
-    uint16_t ink = sounding ? CHURCH_LIGHT : CHURCH_INK;
-    if (event->note % 12 == 10) {
-        cv_rect(x - 7, y - 3, 1, 5, ink);
-        cv_rect(x - 6, y - 1, 2, 2, ink);
+    for (int line = 0; line < stave.lines; ++line)
+        cv_rect(36, stave.y + line * 2 * stave.half_space, 168, 1, CHURCH_STONE);
+    int y = stave.y;
+    if (stave.clef == 'C') {
+        /* The opening of the chant C clef straddles the top line (C5). */
+        cv_rect(40, y - 9, 2, 19, CHURCH_BRASS);
+        cv_rect(42, y - 9, 8, 5, CHURCH_BRASS);
+        cv_rect(42, y + 5, 8, 5, CHURCH_BRASS);
+    } else if (stave.clef == 'F') {
+        y += 2 * stave.half_space;
+        church_disc(44, y, 3, CHURCH_BRASS);
+        church_line(47, y + 1, 45, y + 6, CHURCH_BRASS);
+        church_line(45, y + 6, 40, y + 10, CHURCH_BRASS);
+        church_disc(52, y - 3, 1, CHURCH_BRASS);
+        church_disc(52, y + 3, 1, CHURCH_BRASS);
+    } else {
+        y += 6 * stave.half_space;
+        static const int8_t path[][2] = {
+            {0,5},{-4,4},{-6,1},{-5,-3},{0,-8},{4,-13},{4,-18},
+            {2,-20},{0,-17},{-1,-12},{1,-3},{3,7},{2,12},{-1,14},{-4,12}
+        };
+        for (unsigned i = 1; i < sizeof path / sizeof *path; ++i)
+            church_line(46 + path[i-1][0], y + path[i-1][1],
+                        46 + path[i][0], y + path[i][1], CHURCH_BRASS);
+        church_disc(46, y, 4, CHURCH_BRASS);
+        church_disc(46, y, 2, CHURCH_NAVE);
     }
-    cv_rect(x - 2, y - 1, 5, 3, ink);
 }
 
-static void church_staff(unsigned cursor, unsigned status)
+static void church_note(const missa_event *event, int x, church_stave stave,
+                        bool sounding, bool ensemble)
+{
+    int y = stave.y - (church_pitch(event->note) - stave.pitch) * stave.half_space;
+    int spacing = 2 * stave.half_space;
+    int bottom = stave.y + (stave.lines - 1) * spacing;
+    for (int ledger = stave.y - spacing; ledger >= y; ledger -= spacing)
+        cv_rect(x - 5, ledger, 11, 1, CHURCH_STONE);
+    for (int ledger = bottom + spacing; ledger <= y; ledger += spacing)
+        cv_rect(x - 5, ledger, 11, 1, CHURCH_STONE);
+
+    uint16_t ink = sounding ? CHURCH_LIGHT : CHURCH_INK;
+    if (ensemble && (event->part & 1u) && !sounding) ink = CHURCH_MUTED;
+    if (event->note % 12 == 10) {
+        cv_rect(x - 8, y - 5, 1, 8, ink);
+        cv_rect(x - 7, y, 2, 3, ink);
+    }
+    if (stave.clef == 'C') {
+        cv_rect(x - 2, y - 2, 6, 6, ink);
+    } else {
+        bool down = ensemble && y < 111 ? (event->part & 1u) != 0 : y < stave.y + 4 * stave.half_space;
+        cv_rect(x - 3, y - 1, 7, 3, ink);
+        cv_rect(x - 2, y - 2, 5, 5, ink);
+        cv_rect(down ? x - 3 : x + 3, down ? y : y - 10, 1, 11, ink);
+    }
+}
+
+static bool church_visible_note(const missa_event *event)
+{
+    return event->on && (!player.part_mode || event->part + 1u == player.part_mode);
+}
+
+static bool church_bass_staff(const missa_event *event)
+{
+    /* The low editorial alto notes read more clearly on the bass staff. */
+    return event->part >= 2 || (event->part == 1 && event->note < 57);
+}
+
+static void church_staff(unsigned cursor, bool chant, bool ensemble)
 {
     const missa_event *events = missa_scores[score_selection].events;
     unsigned count = missa_scores[score_selection].count;
-    if (cursor > count || !status) cursor = 0;
-    const unsigned columns = 8;
-    unsigned current = 0, group = 0;
-    int last_tick = -1;
-    for (unsigned i = 0; i < cursor; ++i) {
-        const missa_event *event = &events[i];
-        if (!event->on || event->tick == last_tick ||
-            (player.part_mode && event->part + 1u != player.part_mode)) continue;
-        if (group++ % columns == 0) current = i;
-        last_tick = event->tick;
-    }
-    bool satb = score_selection == 1 && !player.part_mode;
-    for (unsigned lane = 0; lane < (satb ? 4u : 1u); ++lane) {
-        int middle = satb ? 44 + 19 * (int)lane : 79;
-        CHURCH_FIGURE("staff");
-        for (int y = middle - 4; y <= middle + 4; y += 2)
-            cv_rect(47, y, 155, 1, CHURCH_STONE);
-        cv_rect(201, middle - 4, 1, 9, CHURCH_STONE);
-        CHURCH_FIGURE(NULL);
-    }
-    CHURCH_FIGURE("notes");
-    /* Every bundled score is monophonic within each part. Find the
-     * latest event for each part, including notes tied across a page. */
-    unsigned active[4] = {count, count, count, count};
-    unsigned seen = 0;
-    for (unsigned i = cursor; i && seen != 15; ) {
-        const missa_event *event = &events[--i];
-        unsigned part = event->part;
-        if (seen & (1u << part)) continue;
-        seen |= 1u << part;
-        if (event->on && (!player.part_mode || part + 1u == player.part_mode))
-            active[part] = i;
-    }
-    bool carry = false;
-    for (unsigned part = 0; part < 4; ++part)
-        if (active[part] < current) {
-            church_note(&events[active[part]], 55, satb ? 44 + 19 * (int)part : 79, true);
-            carry = true;
-        }
+    church_stave upper = {54, 45, 3, 5, 'G'}; /* F5 */
+    church_stave lower = {85, 33, 3, 5, 'F'}; /* A3 */
+    church_stave single = {73, 45, 4, 5, 'G'};
+    if (chant) single = (church_stave){77, 42, 7, 4, 'C'};
+    else if (player.part_mode >= 2) single = (church_stave){73, 33, 3, 5, 'F'};
 
-    unsigned column = 0;
-    int tick = -1;
-    for (unsigned i = current; i < count; ++i) {
+    CHURCH_FIGURE("staff");
+    if (ensemble) {
+        church_draw_stave(upper);
+        church_draw_stave(lower);
+        cv_rect(36, upper.y, 1, lower.y + 24 - upper.y + 1, CHURCH_STONE);
+    } else church_draw_stave(single);
+    CHURCH_FIGURE(NULL);
+    CHURCH_FIGURE("notes");
+
+    /* Advance the window one onset at a time, keeping two previous onsets. */
+    unsigned active[4] = {count, count, count, count};
+    unsigned seen = 0, current = 0;
+    for (unsigned i = cursor; i && (seen != 15 || !current);) {
+        const missa_event *event = &events[--i];
+        unsigned bit = 1u << event->part;
+        if (!(seen & bit) && church_visible_note(event)) active[event->part] = i;
+        if (church_visible_note(event) && !current) current = i + 1;
+        seen |= bit;
+
+    }
+
+    unsigned start = 0;
+    int tick = -1, context = 0;
+    for (unsigned i = current; i;) {
+        const missa_event *event = &events[--i];
+        if (!church_visible_note(event)) continue;
+        if (event->tick != tick && context++ == 3) break;
+        tick = event->tick;
+        start = i;
+    }
+
+    int x = 45;
+    tick = -1;
+    for (unsigned i = start; i < count; ++i) {
         const missa_event *event = &events[i];
-        if (!event->on || (player.part_mode && event->part + 1u != player.part_mode)) continue;
+        if (!church_visible_note(event)) continue;
         if (event->tick != tick) {
-            if (tick >= 0 && ++column == columns) break;
+            x += 18;
+            if (x > 190) break;
             tick = event->tick;
         }
-        int x = 55 + (int)column * 19;
-        if (carry) x = 68 + (int)column * 18;
-        church_note(event, x, satb ? 44 + 19 * event->part : 79, i == active[event->part]);
+        church_stave stave = ensemble ? (church_bass_staff(event) ? lower : upper) : single;
+        int offset = ensemble ? (event->part & 1u ? 3 : -2) : 0;
+        church_note(event, x + offset, stave, i == active[event->part], ensemble);
     }
     CHURCH_FIGURE(NULL);
 }
@@ -362,7 +426,8 @@ static void church_cantus(unsigned cursor, unsigned status)
     static const char *const parts[] = {"All parts","Soprano","Alto","Tenor","Bass"};
     static const char *const tones[] = {"Organ","Choir","Bell"};
     static const char *const transport[] = {"Stopped","Playing","Paused"};
-    bool satb = score_selection == 1 && !player.part_mode;
+    bool ensemble = score_selection == 1 && !player.part_mode;
+    bool chant = score_selection != 1 && score_selection != 2;
     char line[48];
     char bpm[] = "000 bpm / ";
     church_digits(bpm, 3, player.tempo);
@@ -370,28 +435,31 @@ static void church_cantus(unsigned cursor, unsigned status)
     end = church_append(end, " / ");
     end = church_append(end, bpm + (bpm[0] == '0'));
     church_append(end, tones[settings.tone]);
-    church_center(21, &FONT_B, missa_scores[score_selection].title, CHURCH_INK);
-    if (satb) {
-        for (unsigned lane = 0; lane < 4; ++lane) {
-            char initial[] = {parts[lane + 1][0], 0};
-            cv_text(32, 38 + 19 * (int)lane, &FONT_XS, initial, CHURCH_MUTED);
-        }
-    } else {
-        church_center(46, &FONT_XS, score_selection == 1 ? parts[player.part_mode] :
-                      missa_scores[score_selection].source, CHURCH_MUTED);
-    }
-    church_staff(cursor, status);
-    church_center(121, &FONT_XS, line, status == 1 ? CHURCH_LIGHT : CHURCH_MUTED);
+    church_center(17, &FONT_B, missa_scores[score_selection].title, CHURCH_INK);
+    church_center(31, &FONT_XS, score_selection == 1 ? parts[player.part_mode] :
+                  missa_scores[score_selection].source, CHURCH_MUTED);
+    church_staff(status ? cursor : 0, chant, ensemble);
+    church_center(123, &FONT_XS, line, status == 1 ? CHURCH_LIGHT : CHURCH_MUTED);
 }
 
 /* The five decades are spaced apart at the five larger Our Father beads. */
 static const uint8_t church_beads[55][2] = {
-    {107,104}, {97,103}, {92,103}, {86,102}, {81,102}, {76,101}, {71,100}, {65,99}, {60,98}, {55,97}, {50,95},
-    {41,91}, {36,83}, {40,79}, {45,77}, {50,75}, {55,73}, {60,72}, {65,71}, {71,70}, {76,69}, {81,68},
-    {91,67}, {101,66}, {106,66}, {112,66}, {117,66}, {123,66}, {128,66}, {134,66}, {138,66}, {144,67}, {150,67},
-    {160,68}, {169,70}, {174,71}, {180,72}, {185,73}, {190,75}, {195,76}, {200,79}, {203,83}, {203,88}, {199,91},
-    {190,96}, {180,98}, {175,99}, {169,100}, {164,101}, {159,102}, {154,102}, {148,103}, {143,103}, {137,104}, {133,104},
+    {112,115}, {107,114}, {103,114}, {99,113}, {94,112}, {90,111}, {86,109}, {82,107},
+    {78,105}, {75,103}, {71,100}, {69,96}, {67,92}, {67,88}, {69,84}, {71,80},
+    {74,77}, {78,75}, {82,73}, {86,71}, {90,69}, {94,68}, {99,67}, {103,66},
+    {107,66}, {112,65}, {116,65}, {120,65}, {124,65}, {129,65}, {133,66}, {138,66},
+    {142,67}, {146,68}, {150,69}, {154,71}, {158,73}, {162,75}, {166,77}, {169,80},
+    {171,84}, {173,88}, {173,92}, {171,96}, {169,100}, {165,103}, {162,105}, {158,107},
+    {154,109}, {150,111}, {145,112}, {141,113}, {137,114}, {133,114}, {128,115},
 };
+
+static void church_lit_bead(int x, int y, int radius)
+{
+    church_disc(x, y, radius + 2, RGB(98, 69, 37));
+    church_disc(x, y, radius + 1, RGB(161, 116, 58));
+    church_disc(x, y, radius, CHURCH_LIGHT);
+    church_disc(x - 1, y - 1, 1, CHURCH_INK);
+}
 
 static void church_rosary(void)
 {
@@ -407,41 +475,51 @@ static void church_rosary(void)
         unsigned step = (position - MISSA_ROSARY_INTRO) % MISSA_ROSARY_DECADE_FATIMA;
         active = (decade - 1) * 11 + (step < 2 ? 0 : bead ? bead : 10);
     }
-    church_center(20, &FONT_B, mysteries[mystery_set], CHURCH_INK);
+    church_center(17, &FONT_B, mysteries[mystery_set], CHURCH_INK);
     if (in_decade) {
         char mystery[48] = "0. ";
         church_digits(mystery, 1, decade);
         church_append(mystery + 3, missa_mystery_name(mystery_set, decade));
-        church_center(35, &FONT_XS, mystery, CHURCH_MUTED);
+        church_center(33, &FONT_XS, mystery, CHURCH_MUTED);
     }
-    church_center(49, &FONT_XS, missa_rosary_prayer(position, 1), CHURCH_INK);
+    church_center(45, &FONT_XS, missa_rosary_prayer(position, 1), CHURCH_INK);
 
     CHURCH_FIGURE("rosary");
     for (unsigned i = 0; i < 54; ++i)
         church_line(church_beads[i][0], church_beads[i][1],
                     church_beads[i + 1][0], church_beads[i + 1][1], CHURCH_STONE);
-    church_line(120, 106, church_beads[0][0], church_beads[0][1], CHURCH_STONE);
-    church_line(120, 106, church_beads[54][0], church_beads[54][1], CHURCH_STONE);
+    church_line(120, 114, church_beads[0][0], church_beads[0][1], CHURCH_STONE);
+    church_line(120, 114, church_beads[54][0], church_beads[54][1], CHURCH_STONE);
     for (unsigned i = 0; i < 55; ++i) {
+        if (i == active) continue;
         int x = church_beads[i][0], y = church_beads[i][1];
-        if (i == active) church_disc(x, y, 4, CHURCH_SHADOW);
-        church_disc(x, y, i % 11 == 0 || i == active ? 3 : 2,
-                    i == active ? CHURCH_LIGHT : CHURCH_BRASS);
-        if (i == active) church_disc(x, y, 1, CHURCH_INK);
+        if (i % 11 == 0) church_disc(x, y, 3, CHURCH_BRASS);
+        else cv_rect(x - 1, y - 1, 3, 3, CHURCH_BRASS);
     }
+    if (active < 55)
+        church_lit_bead(church_beads[active][0], church_beads[active][1], 4);
 
     bool at_center = position == 6 || position == closing || position == closing + 1;
-    church_disc(120, 106, 4, CHURCH_BRASS);
-    church_disc(120, 106, 2, at_center ? CHURCH_LIGHT : CHURCH_SHADOW);
-    cv_rect(120, 110, 1, 20, CHURCH_STONE);
+    cv_rect(120, 114, 1, 23, CHURCH_STONE);
+    if (at_center) church_lit_bead(120, 114, 5);
+    else church_disc(120, 114, 5, CHURCH_BRASS);
+    church_disc(120, 114, 3, CHURCH_NAVE);
+    cv_rect(118, 113, 5, 1, CHURCH_BRASS);
+    cv_rect(120, 111, 1, 7, CHURCH_BRASS);
     for (unsigned i = 0; i < 4; ++i) {
-        bool lit = position == 5 - i;
-        church_disc(120, 112 + 4 * (int)i, i == 3 || lit ? 2 : 1,
-                    lit ? CHURCH_LIGHT : CHURCH_BRASS);
+        int y = 120 + 3 * (int)i;
+        if (position == 5 - i) church_lit_bead(120, y, 3);
+        else church_disc(120, y, i == 3 ? 2 : 1, CHURCH_BRASS);
     }
     bool at_cross = position < 2 || position == closing + 2;
-    if (at_cross) church_disc(120, 134, 7, CHURCH_SHADOW);
-    church_cross(120, 130, 1, at_cross ? CHURCH_LIGHT : CHURCH_STONE);
+    if (at_cross) church_disc(120, 136, 7, RGB(114, 82, 41));
+    uint16_t cross = at_cross ? CHURCH_LIGHT : CHURCH_BRASS;
+    cv_rect(119, 131, 3, 12, cross);
+    cv_rect(115, 134, 11, 2, cross);
+    church_disc(120, 133, 1, CHURCH_INK);
+    church_line(116, 134, 120, 136, CHURCH_INK);
+    church_line(124, 134, 120, 136, CHURCH_INK);
+    cv_rect(120, 136, 1, 4, CHURCH_INK);
     CHURCH_FIGURE(NULL);
 }
 
@@ -506,7 +584,7 @@ static void church_body(unsigned cursor, unsigned status)
 {
     static const char *const modes[] = {"Missa", "Calendarium", "Cantus", "Rosarium"};
     cv_begin(240, CHURCH_BODY_ROWS, CHURCH_WALL);
-    church_masonry(CHURCH_BOARD_ROWS, CHURCH_BODY_ROWS);
+    church_masonry(CHURCH_BOARD_ROWS, CHURCH_BODY_ROWS, day_observance.color);
     church_rule(0);
     church_center(3, &FONT_B, modes[settings.mode], CHURCH_BRASS);
     switch (settings.mode) {

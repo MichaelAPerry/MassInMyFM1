@@ -11,12 +11,17 @@
 <header><a href="./">MISSA</a><nav aria-label="Main"><a href="guide.html">Guide</a><a href="install.html" aria-current="page">Install</a></nav></header>
 <main>
 <h1>Install MISSA</h1>
-<p>Build <code>missa.fwsc</code> with <code>native/build.sh</code> or use a package from the releases page when available. Back up your FM-1 first. Physical FM-1 testing is pending.</p>
+<p>Back up your FM-1 first. Physical FM-1 testing is pending.</p>
 <p>Open this page in Chrome or Edge over HTTPS or localhost. Connect one FM-1 directly with a USB data cable and close other MIDI apps. Allow MIDI SysEx when the browser asks. Keep the cable connected while writing.</p>
 <section>
-<h2>Install a package</h2>
-<label for="missa-file">MISSA .fwsc</label><input id="missa-file" type="file" accept=".fwsc">
-<p><button id="missa-go" disabled>Install MISSA</button></p>
+<p><button id="release-go" disabled>Install MISSA</button></p>
+<p id="release-status" role="status">Checking the MISSA download…</p>
+<p><a href="missa.fwsc" download>Download the firmware</a></p>
+<details>
+<summary>Use a local package</summary>
+<label for="missa-file">MISSA firmware file</label><input id="missa-file" type="file" accept=".fwsc">
+<p><button id="missa-go" disabled>Install from file</button></p>
+</details>
 </section>
 <section>
 <h2>Return to stock V15</h2>

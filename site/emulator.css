@@ -1,0 +1,16 @@
+/* Keep the embedded panel in the same reading space as the prayerbook. */
+[data-embed] {
+  --ink: #f2e8d5;
+  --dim: #dfd0b8;
+  --amber: #eccb8c;
+  --bg: #211b17;
+  background: var(--bg);
+}
+[data-embed] body { background: var(--bg); }
+[data-embed] main { padding: 0; }
+[data-embed] header.site, [data-embed] .side { display: none; }
+[data-embed] .stage { padding: 0; border: 0; background: none; }
+[data-embed] canvas { width: 100%; height: auto; max-width: 100%; }
+[data-embed] #start { border-radius: .25rem; }
+[data-embed] #status { font: 1rem Georgia, serif; }
+[data-embed] .deck-head:has(#status:empty) { display: none; }

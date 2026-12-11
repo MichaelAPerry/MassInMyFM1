@@ -2,25 +2,29 @@
 
 ## Now
 
-- The church UI review and release-readiness work are in the working tree
-  on `feat/church-ui`, based on `c80e55b`. Review [REPORT-DONE.md](REPORT-DONE.md)
-  for checks, artifacts and open hardware work.
-- Regenerate the 25 captures with `make -C tools/preview`. The checker
-  measures text and figure bounds, runs all 2026–2030 date choices and
-  sweeps mystery and prayer layouts. Keep the board at 96 scanlines and
-  the mode at 144 for the fm1-base canvas budget.
-- The native toolchain build uses pinned fm1-base and retains the staged
-  build, SDK source PDF/JSON files and evidence under `build/`. Reduced
-  calendar input snapshots are in `data/calendar/`. Use Sunday Ascension.
-  Compare the 2029–2030 projections with the annual USCCB editions as
-  they are published. Civil date remains manual.
-- The host smoke reboots through the store path. The standalone preview
-  also verifies restored date, score, tempo, mystery and Rosary position.
-  Device audio uses the upstream PLL check. fm1-emu 0.4 needs the documented
-  boot-register seed to produce I2S audio from this app version. Final
-  package `C159DA5C` played Salve Regina with that seed. All four mode
-  captures matched the upstream host renderer in equivalent states.
-- The browser updater takes a local MISSA package and validates stock V15
-  for the restore path. Pages deploys from `main` or manual run after the
-  owner enables Pages for the repository. Physical install, V15 rescue
-  and listening still need the owner's FM-1.
+- Review round 3 is in the working tree on `feat/church-ui`. See
+  [REPORT-DONE.md](REPORT-DONE.md) for the ten before/after items and checks.
+  The reviewer asked for working-tree changes only, with no push or tag.
+- Cantus now has a four-line C-clef chant staff, a treble/bass grand staff
+  for the hymn and part-specific five-line views. The preview checks every
+  event cursor for every score and part alongside the 2026–2030 calendar
+  and Rosary sweeps. Keep the board at 96 scanlines and the body at 144 for
+  the fm1-base canvas budget.
+- Boot shares the church art. Rosarium has an evenly spaced taller loop,
+  distinct medal and crucifix, and a brighter current-bead halo.
+- The checked device package is `EFADD669`. The same bytes and SHA-256
+  are in `site/`. The installer fetches and checks those bytes, with local
+  MISSA and official V15 options. Pages builds the pinned browser emulator
+  with stock audio PLL readback in the emulated boot state.
+- Chromium's AudioWorklet stalled in this environment. The site falls
+  back to buffered Web Audio using the same WASM processor. Verified boot,
+  panel input and output audio through that fallback. A native worklet
+  run remains open.
+- Evidence includes a full 75 bpm Salve Regina take and 33.2 s of the
+  100 bpm hymn in ensemble and solo modes. Peaks are 2.1–2.8 dB above the
+  Miku-FM 0.9 reference. See the capture script and PCM checker under
+  [docs/evidence](docs/evidence/README.md).
+- Physical installation, V15 recovery, reboot persistence and listening
+  still need hardware. Pages deploys from main or manual dispatch after
+  Pages is enabled. Calendar scope remains national U.S. Sunday Ascension,
+  and 2029–2030 projections await their published USCCB editions.

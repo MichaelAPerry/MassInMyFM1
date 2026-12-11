@@ -9,7 +9,7 @@
 | Barlow font and preview raster subset | SIL OFL 1.1, the Barlow Project Authors. [OFL text](tools/preview/Barlow-OFL.txt). |
 | Chant transcriptions and hymn event data | CC0 transcriptions or public-domain music data, as detailed in [MUSIC.md](docs/MUSIC.md). |
 | Prayer texts | Traditional public-domain wording and a rendering of the 1917 Fátima prayer. [PRAYERS.md](docs/PRAYERS.md). |
-| Emulator evidence patch | MIT. Applies to Joakim Eriksson’s [fm1-emu](https://github.com/joakimeriksson/fm1-emu). [License](LICENSES/fm1-emu-MIT.txt). |
+| Browser emulator and evidence patches | MIT. The site builds and includes Joakim Eriksson’s [fm1-emu](https://github.com/joakimeriksson/fm1-emu). [License](LICENSES/fm1-emu-MIT.txt). |
 | Calendar data | Names, civil dates, ranks and colours derived from the Liturgical Calendar API (Apache-2.0) and compared with official listings. [RESEARCH-CALENDAR.md](docs/RESEARCH-CALENDAR.md). |
 
 Full texts for MPL-2.0, Apache-2.0, GPL-3.0 and CC0 are in

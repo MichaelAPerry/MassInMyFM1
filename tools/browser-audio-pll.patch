@@ -1,0 +1,14 @@
+--- a/crates/fm1-web/src/lib.rs
++++ b/crates/fm1-web/src/lib.rs
+@@ -130,6 +130,11 @@
+         cpu.regs[0] = params;
+         if let Some((f, board)) = stock {
+             cpu.regs[0] = fm1_soc::stock_boot(&mut soc, f, params, board);
++            // fm1-base checks the audio PLL left by the FM-1 stock loader.
++            if board == fm1_soc::Board::Fm1 {
++                soc.write32(0x119a0, 0x45400203);
++                soc.write32(0x119a4, 0x3f503026);
++            }
+         }
+         let flash0 = soc.flash.mem.clone();
+         Machine { cpu, cpu1: None, soc, pending_tick: false, audio: VecDeque::new(), halted: false,

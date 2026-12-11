@@ -1,21 +1,69 @@
+home
+time 850 ms, 118 audio halves (30208 samples), LCD frames 7
+ui
+time 3100 ms, 506 audio halves (129536 samples), LCD frames 23
+salve-regina
+time 50200 ms, 8623 audio halves (2207488 samples), LCD frames 300
+holy-god-all
+time 35300 ms, 6055 audio halves (1550080 samples), LCD frames 55
+holy-god-soprano
+time 35300 ms, 6055 audio halves (1550080 samples), LCD frames 56
+holy-god-alto
+time 35300 ms, 6055 audio halves (1550080 samples), LCD frames 57
+holy-god-tenor
+time 35300 ms, 6055 audio halves (1550080 samples), LCD frames 58
+holy-god-bass
+time 35300 ms, 6055 audio halves (1550080 samples), LCD frames 59
+
+Miku-FM 0.9 reference
+time 50200 ms, 8622 audio halves (2207232 samples), LCD frames 400
+
+PCM and pitch
+emu-salve-regina: 50.056s, 48.106s after onset, -6.15 dBFS, 0 clipped samples, 310 max second difference, 0 repeated DMA halves
+  145 note onsets checked, maximum error 0.003 cents
+emu-holy-god-all: 35.149s, 33.199s after onset, -5.78 dBFS, 0 clipped samples, 62 max second difference, 0 repeated DMA halves
+emu-holy-god-soprano: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 158 max second difference, 0 repeated DMA halves
+  44 note onsets checked, maximum error 0.004 cents
+emu-holy-god-alto: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 98 max second difference, 0 repeated DMA halves
+  40 note onsets checked, maximum error 0.016 cents
+emu-holy-god-tenor: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 98 max second difference, 0 repeated DMA halves
+  38 note onsets checked, maximum error 0.008 cents
+emu-holy-god-bass: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 72 max second difference, 0 repeated DMA halves
+  43 note onsets checked, maximum error 0.005 cents
+Ensemble correlation against verified solo tracks: 0.99939
+Miku-FM comparison: 50.051s, -8.62 dBFS sample peak
+
+Instruction-stepping smoke
 fm1-emu: 585728 bytes at 0x02000000, entry 0x02000120, ram 1048576 bytes at 0x01c00000
-stopped after 535200000 instructions (step limit, hist top-12 of 306 classes):
+stopped after 384000000 instructions (step limit, hist top-12 of 307 classes):
+  r_mov_r_r_l2                 29809836 (  7.8%)
+  r_mov_r_lsr_i                29441282 (  7.7%)
+  r_mov_r_i_4                  28512400 (  7.4%)
+  if_r_lt_i_goto_i_l4          27801297 (  7.2%)
+  r_mov_r_lsr_r                17914882 (  4.7%)
+  r_mov_r                      16253069 (  4.2%)
+  r_mov_i_l2                   15813184 (  4.1%)
+  if_r_lt_r_goto_i             12539950 (  3.3%)
+  r_mov_r_h_l4                 12527724 (  3.3%)
+  r_mov_sp_l2                  11406936 (  3.0%)
+  r_i_add_i                    11310881 (  2.9%)
+  r_add_i                      10638685 (  2.8%)
 last executed pcs:
-0x2005c92 -> 0x2005c96 -> 0x2005c8c -> 0x2005c90 -> 0x2005c92 -> 0x2005c96 -> 0x2005c8c -> 0x2005c90 -> 0x2005c92 -> 0x2005c96 -> 0x2005c8c -> 0x2005c90
+0x2000e7e -> 0x2000e82 -> 0x2000ea0 -> 0x2000ea2 -> 0x2000e28 -> 0x2000e2a -> 0x2000e2c -> 0x2000e30 -> 0x2000e32 -> 0x2000e34 -> 0x2000e40 -> 0x2000e44
 pc histogram top-8:
-  0x020097b6  22372778
-  0x020097b8  22372778
-  0x020097b4  22372759
-  0x020097b0  22372747
-  0x02007450  11250000
-  0x02007454  11250000
-  0x02007456  11250000
-  0x02000e4e  6359629
-cpu0: 10.1% in an ISR, 0.3% nested (25.0 M ISR instructions per emulated s)
-time 2230 ms, 20797 interrupts, 357 audio halves (91392 samples)
-interrupts by source: c0 irq 63 x20444, c0 irq 11 x353
-wav: salve-regina.wav (2.07 s)
-lcd frames=17 inverted=true display_on=true
+  0x02009ba4  22408323
+  0x02009ba8  22408323
+  0x02009baa  22408320
+  0x02009bac  22408275
+  0x020078b2  11250000
+  0x020078b6  11250000
+  0x020078b8  11250000
+  0x02000e48  3845171
+cpu0: 8.9% in an ISR, 0.2% nested (21.9 M ISR instructions per emulated s)
+time 1600 ms, 14323 interrupts, 248 audio halves (63488 samples)
+interrupts by source: c0 irq 63 x14079, c0 irq 11 x244
+wav: audio.wav (1.44 s)
+lcd frames=14 inverted=true display_on=true
 36 unknown MMIO accesses at 3 addresses (bring-up list, first 24):
   read  @ 0x000100c0 first value=0x00000000 x1
   read  @ 0x00040200 first value=0x00000000 x21

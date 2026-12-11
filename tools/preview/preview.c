@@ -372,7 +372,14 @@ int main(int argc, char **argv)
                 check_layout("prayer text sweep");
             }
         }
+    settings.mode = 2;
+    for (score_selection = 0; score_selection < SCORE_COUNT; ++score_selection)
+        for (player.part_mode = 0; player.part_mode < part_count(score_selection); ++player.part_mode)
+            for (unsigned cursor = 0; cursor <= missa_scores[score_selection].count; ++cursor) {
+                church_body(cursor, 1);
+                check_layout(missa_scores[score_selection].title);
+            }
     assert(cuts == 0);
-    printf("Preview: capture and date/prayer sweeps passed layout checks; 0 canvas cuts; transport and save checks passed\n");
+    printf("Preview: capture and date/prayer/score sweeps passed layout checks; 0 canvas cuts; transport and save checks passed\n");
     return 0;
 }

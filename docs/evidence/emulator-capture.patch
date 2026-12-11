@@ -1,0 +1,55 @@
+--- a/crates/fm1-emu/src/main.rs
++++ b/crates/fm1-emu/src/main.rs
+@@ -417,6 +417,9 @@
+     if let Some(st) = &stock {
+         cpu.regs[0] = fm1_soc::stock_boot(&mut soc, &st.flash, params, st.board);
+     }
++    // fm1-base expects the hardware loader's stock audio PLL at app entry.
++    soc.write32(0x119a0, 0x45400203);
++    soc.write32(0x119a4, 0x3f503026);
+     if let Some(ms) = args.ms {
+         args.steps = soc.periph.cycle_of_ms(ms);
+     }
+@@ -437,6 +440,42 @@
+     soc.periph.script.make_contiguous().sort_by_key(|(c, _)| *c);
+     let mut snaps: Vec<u64> = args.snap.clone();
+     snaps.sort_unstable();
++    if std::env::var_os("FM1_CAPTURE_FAST").is_some() {
++        let Some(ms) = args.ms else {
++            eprintln!("FM1_CAPTURE_FAST requires --ms");
++            return ExitCode::FAILURE;
++        };
++        soc.periph.skip_idle = true;
++        cpu.jit_on = true;
++        let mut cpu1 = None;
++        let mut pending_tick = false;
++        let mut run_until = |target| -> Result<(), String> {
++            let until = soc.periph.cycle_of_ms(target);
++            while soc.periph.cycles < until {
++                let chunk = (until - soc.periph.cycles).min(100_000) as u32;
++                fm1_soc::machine::run_dual(&mut cpu1, &mut soc, chunk, args.ram, true,
++                    |soc, n| fm1_soc::machine::run_blocks(&mut cpu, soc, n, &mut pending_tick))?;
++            }
++            if target != ms {
++                fm1_soc::write_bmp(&format!("work/lcd_{target}.bmp"), &soc.lcd.fb, soc.lcd.inverted)
++                    .map_err(|err| err.to_string())?;
++            }
++            Ok(())
++        };
++        for target in snaps.into_iter().filter(|&target| target < ms).chain(std::iter::once(ms)) {
++            if let Err(err) = run_until(target) {
++                eprintln!("capture halted: {err}");
++                return ExitCode::FAILURE;
++            }
++        }
++        println!("time {} ms, {} audio halves ({} samples), LCD frames {}",
++                 soc.periph.ms(), soc.periph.audio_halves, soc.periph.audio.len() / 2, soc.lcd.frames);
++        fm1_soc::write_bmp("work/lcd.bmp", &soc.lcd.fb, soc.lcd.inverted).unwrap();
++        if let Some(path) = &args.wav {
++            write_wav(path, &soc.periph.audio).unwrap();
++        }
++        return ExitCode::SUCCESS;
++    }
+     let mut irq_count: u64 = 0;
+     // interrupts taken per source and core (the summary's busiest)
+     let mut irq_by: std::collections::BTreeMap<(u32, u8), u64> = Default::default();

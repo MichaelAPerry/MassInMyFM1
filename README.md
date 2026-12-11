@@ -7,7 +7,7 @@ the Marian antiphons and a four-part hymn.
 <p>
 <img src="docs/screens/missa.png" width="200" alt="Altar beneath the violet rose window">
 <img src="docs/screens/calendarium.png" width="200" alt="Saint Martin de Porres in Calendarium">
-<img src="docs/screens/cantus-hymn.png" width="200" alt="Four staves for Holy God, We Praise Thy Name">
+<img src="docs/screens/cantus-hymn.png" width="200" alt="Treble and bass staves for Holy God, We Praise Thy Name">
 <img src="docs/screens/rosarium-decade.png" width="200" alt="The first Luminous Mystery with its current bead lit">
 </p>
 
@@ -26,7 +26,7 @@ owner test. [Build and verification results](REPORT-DONE.md)
 - **Rosarium** follows all four mystery sets and lights the current bead.
   Open the prayer text with GLO. Press SAVE to keep your place and settings.
 
-[Manual](docs/MANUAL.md) · [Controls](docs/CONTROLS.md) · [Install and restore V15](docs/INSTALL.md) · [Licensing](LICENSING.md)
+[Try MISSA in your browser](https://michaelaperry.github.io/MassInMyFM1/) · [Manual](docs/MANUAL.md) · [Controls](docs/CONTROLS.md) · [Install and restore V15](docs/INSTALL.md) · [Licensing](LICENSING.md)
 
 ## Build and test
 

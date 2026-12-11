@@ -5,20 +5,17 @@ font B: BarlowSemiCondensed-Bold.ttf 15px h 16, digit adv 8, 8752 B
 font M: BarlowSemiCondensed-SemiBold.ttf 23px h 24, digit adv 12, 11832 B
 font L: BarlowSemiCondensed-Bold.ttf 31px h 32, digit adv 16, 19776 B
 font set barlow: 60782 B (approx)
-words: 30 own + 51 common -> ./build/missa/app/web/words/90dd7909af.json (3915 B)
+words: 30 own + 51 common -> /tmp/claude-1000/s/214194027422/scratchpad/missa/build/missa/app/web/words/90dd7909af.json (3915 B)
 loader: image 16048 B at 0x1c0a800, bss end 0x1c15fb0
 loader: ota.bin 13739 B
   ok    .ram_text: 1048 insns, no calls
   ok    no 64-bit multiply inlined beside a load
   ok    no soft-double routines (single-precision FPU only)
-  ok    image 144884 B; RAM code .ram_text 3408 B of 32768; RAM .data+.bss 27924 B of 98304; pool 69124 B of 344064
+  ok    image 145972 B; RAM code .ram_text 3408 B of 32768; RAM .data+.bss 27924 B of 98304; pool 69124 B of 344064
   ok    register access: felucca-bsp only (device/, include/ and the app clean)
 parts    USB audio in, USB audio out, velocity, pressure, the screen reader  (not built in: Bluetooth MIDI, Bluetooth MIDI devices, Bluetooth audio, USB MIDI host, USB disk mode, the SD card, WiFi, the second core, screen mirroring, backup and restore, a resource region, companion services, WiFi (own stack), Ableton Link (GPL-3.0-only), WiFi access point (MODE AP), WiFi MODE JANK (open, no keys))
-app      ./build/missa/app/build/missa.bin  144884 B
-loader   ./build/missa/app/build/loader/ota.bin  13739 B
-package  ./build/missa/app/build/missa.fwsc  616895 B, identity FM-1_6300
-build    C159DA5C  (FM1B_BUILD: the build a crash record names, fm1_remote.py crashes)
-about    ./build/missa/app/build/firmware.json  (for firmware hubs)
-273fede4ddf347b2bd21e478f3884b576ff388ebf52624b8c5a863767929bfd9  missa.fwsc
-126c5adf18e4a1aeb3acf1aa8802fd9d80fb86d84a4f2c674821db473e329c65  missa-app.bin
-04b431b7ed4ba63ead68d2cb60b10ec9b485589a2421943f9769db3df6562fa7  firmware.json
+app      /tmp/claude-1000/s/214194027422/scratchpad/missa/build/missa/app/build/missa.bin  145972 B
+loader   /tmp/claude-1000/s/214194027422/scratchpad/missa/build/missa/app/build/loader/ota.bin  13739 B
+package  /tmp/claude-1000/s/214194027422/scratchpad/missa/build/missa/app/build/missa.fwsc  616895 B, identity FM-1_6300
+build    EFADD669  (FM1B_BUILD: the build a crash record names, fm1_remote.py crashes)
+about    /tmp/claude-1000/s/214194027422/scratchpad/missa/build/missa/app/build/firmware.json  (for firmware hubs)

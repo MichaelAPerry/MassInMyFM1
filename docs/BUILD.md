@@ -37,3 +37,25 @@ build/missa/app/build/host/missa_host tests/host-smoke.txt build/host-smoke
 GitHub Actions runs the host build, scripted smoke, reference tests and
 the standalone layout checks. See [REPORT-DONE](../REPORT-DONE.md) for the
 device build and emulator evidence.
+
+## Pages preview
+
+The website installs and emulates the same `site/missa.fwsc`. When updating
+the website's package, copy a checked device build into `site/` with its
+checksum and refresh the screenshots and samples from that build.
+
+```sh
+cp build/missa.fwsc site/
+(cd site && sha256sum missa.fwsc > missa.fwsc.sha256)
+mkdir -p build/pages
+cp -r site/. build/pages/
+cp -r docs/screens build/pages/screens
+rustup target add wasm32-unknown-unknown
+tools/site_emu.sh build/pages
+python3 -m http.server 8000 --directory build/pages
+```
+
+Pages uses the same emulator assembly script. The emulator carries the FM-1
+loader's audio PLL values into its boot state so the firmware can use its
+normal I2S startup. The package on the site is suitable for the installer
+as well as the emulator.

@@ -3,7 +3,8 @@
 #include <stdint.h>
 #include "plat.h"
 #define APP_NAME "MISSA"
-#define APP_SPLASH_RGB RGB(105, 22, 48)
+#define APP_SPLASH
+void app_splash(void);
 #define APP_BLOCK 256u
 #define APP_TOUCH
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };

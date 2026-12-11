@@ -13,14 +13,15 @@ with `(cd build && sha256sum -c SHA256SUMS)`.
 
 ## Browser installer
 
-Open the install page in Chrome or Edge over HTTPS or localhost. Choose
-the MISSA `.fwsc` and compare the displayed SHA-256 with the build’s checksum.
-Connect one FM-1 and press **Install MISSA**. Allow MIDI SysEx when prompted.
-Leave the USB cable connected through the restart.
+Open the install page in Chrome or Edge over HTTPS or localhost. It
+downloads the published package and checks SHA-256 before enabling
+**Install MISSA**. Connect one FM-1, press the button and allow MIDI SysEx
+when prompted. Leave the USB cable connected through the restart.
 [Browser installer](https://michaelaperry.github.io/MassInMyFM1/install.html)
 
-To run the page locally, serve the repository with
-`python3 -m http.server 8000` and open
+Open **Use a local package** to install a file you built or already have.
+Compare its displayed SHA-256 with the build's checksum. For a local preview,
+serve the repository with `python3 -m http.server 8000` and open
 `http://localhost:8000/site/install.html`.
 
 ## Dinghy installer

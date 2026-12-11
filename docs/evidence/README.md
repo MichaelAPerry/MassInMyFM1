@@ -1,62 +1,79 @@
 # MISSA verification evidence
 
+The review 3 package identifies itself as `FM-1_6300`, build `EFADD669`.
+The device build, site installer and emulator all use SHA-256
+`7dde3965e4e024041bf1341f3da2a4e89e6b91d4a6860b116caaf1522aa61829`.
+[Device build](device-build.txt) · [Site checksum](../../site/missa.fwsc.sha256)
+
 ## Audio
 
-The two ten-second WAVs come from the same score engine used on hardware,
-recorded by the fm1-base host audio path at 44.1 kHz stereo. Both use
-Organ at 100 bpm. [Capture script](host-audio.script)
+These are stereo PCM recordings from the packaged firmware at the emulator's
+default master setting. Salve Regina is a complete 75 bpm take. The 100 bpm
+hymn excerpts cover 33.2 seconds of playback each. The WAVs keep the leading
+silence from device startup. The site OGGs trim 1.9 seconds of that silence
+and fade the final 50 ms of each hymn excerpt.
 
-| Score | Integrated loudness | True peak | Clipped samples |
-| --- | ---: | ---: | ---: |
-| [Salve Regina](salve-regina.wav) | −26.8 LUFS | −24.0 dBFS | 0 |
-| [Holy God, We Praise Thy Name](holy-god.wav) | −19.2 LUFS | −12.3 dBFS | 0 |
+| Take | WAV duration | Integrated loudness | True peak | Verified note onsets |
+| --- | ---: | ---: | ---: | ---: |
+| [Salve Regina](emu-salve-regina.wav) | 50.06 s | −8.8 LUFS | −6.2 dBFS | 145 |
+| [Holy God, all parts](emu-holy-god-all.wav) | 35.15 s | −12.9 LUFS | −5.8 dBFS | 4-part waveform comparison |
+| [Soprano](emu-holy-god-soprano.wav) | 35.15 s | −8.1 LUFS | −6.5 dBFS | 44 |
+| [Alto](emu-holy-god-alto.wav) | 35.15 s | −8.8 LUFS | −6.5 dBFS | 40 |
+| [Tenor](emu-holy-god-tenor.wav) | 35.15 s | −8.3 LUFS | −6.5 dBFS | 38 |
+| [Bass](emu-holy-god-bass.wav) | 35.15 s | −8.7 LUFS | −6.5 dBFS | 43 |
+| Miku-FM 0.9 factory playback | 50.05 s | −18.3 LUFS | −8.6 dBFS | Reference peak |
 
-FFmpeg’s EBU R128 filter measured loudness and true peak. A PCM check found
-maximum second differences of 39 and 24 PCM counts, respectively, on
-the 16-bit recordings. There were no repeated, nonzero adjacent 256-frame
-blocks. Pitch checks at 0.09, 0.29, 0.49 and 0.69 s recovered MIDI 65, 69,
-72 and 74 in Salve Regina. These correspond to 32 ticks (200 ms) per note
-at 100 bpm. The hymn’s bass matched MIDI 53, 48, 45 and 46 around the
-score transitions at 2.4, 3.0 and 3.6 seconds. The chant’s single voice
-is audibly quieter than the four-part hymn.
+FFmpeg's EBU R128 filter measured true peak and integrated loudness using
+`-af ebur128=peak=true:framelog=verbose`. Miku-FM used the same runner,
+50.2-second schedule and PLAY at 2.1 seconds. Its package SHA-256 was
+`2b26a30b46fda4ed7aa7e1b13f33e93d9c822d6d33b39cbeb2d5375e638321b1`.
+The MISSA peak difference is 2.1–2.8 dB. Its sustained tones register higher
+in integrated loudness than Miku-FM's factory arrangement.
+
+All six MISSA WAVs have zero clipped samples and zero repeated nonzero
+256-frame DMA halves. Second differences peak at 310 PCM counts on the
+chant and 62–158 on the hymn captures, consistent with the waveform
+curvature and without sample discontinuities above the check threshold.
+The pitch tests use settled zero crossings from every captured solo note
+and match the generated score within 0.02 cents. The four-part recording
+correlates at 0.99939 with the aligned sum of the verified solo takes.
+[PCM and pitch checker](check_audio.py) · [Site OGG files](../../site/listen/)
+
+The host rerenders peak at −3.9 dBFS for [Salve Regina](salve-regina.wav)
+and −3.5 dBFS for [Holy God](holy-god.wav). The host script sets its master
+to full scale. [Host capture script](host-audio.script)
 
 ## Packaged firmware in fm1-emu
 
-fm1-emu 0.4.0 (`9de1ef053a3c`) boots and draws the screen unmodified.
-Its default boot state supplied zero for the audio PLL configuration.
-fm1-base’s checked I2S initialization requires the stock PLL values, so this
-run produced zero audio DMA blocks. The evidence runner seeds the two
-stock values in the emulator’s register storage before entering the app.
-The package is identical to the one built for the device and retains the
-hardware clock check. [Emulator-side patch](emulator-stock-pll.patch)
-
-Apply the included patch to a separate copy of fm1-emu at that revision,
-then build the batch runner with `cargo build --release -p fm1-emu`.
-Run from an output directory with a `work/` subdirectory.
+Use fm1-emu revision `9de1ef053a3c4bf56f16f05b5f0de193f4608a1d` in
+a separate checkout. Apply [the capture patch](emulator-capture.patch)
+and build it with `cargo build --release --locked -p fm1-emu`. The patch
+adds the stock FM-1 audio PLL values at emulator boot and makes the
+upstream optimized execution loop available for long batch captures.
+It leaves the package bytes intact. The capture script runs the four solo
+parts via the same panel controls that select them on the FM-1.
 
 ```sh
-fm1-emu --fwsc /path/to/build/missa.fwsc --ms 2230 \
-  --keys '540:SCL,820:SCL,1090:PLAY,1810:SCL,2020:PLAY' \
-  --snap 530,790,1050,1700,2180 --wav salve-regina.wav
+docs/evidence/capture.sh /path/to/fm1-emu/target/release/fm1-emu
+python3 docs/evidence/check_audio.py
 ```
 
-The shorter emulator WAV includes startup silence followed by score output.
-The ten-second WAVs above are the host sound checks. Physical output,
-noise floor, USB updating and V15 recovery await the owner’s hardware test.
-
-The final run recorded 357 audio halves and 91,392 frames at 44.1 kHz.
-Salve Regina audio starts about 0.95 s into the WAV, peaks at −26.25 dBFS,
-and contains zero repeated adjacent nonzero half-buffers.
-[Emulator WAV](emu-salve-regina.wav) · [Runner log](emulator-run.txt) · [Unmodified runner audio log](emulator-stock-audio.txt)
+[Runner log](emulator-run.txt)
 
 | Capture | Evidence |
 | --- | --- |
-| Missa | [700 ms, unmodified runner](emu-missa.png) |
-| Calendarium | [790 ms](emu-calendarium.png) |
-| Cantus | [1050 ms](emu-cantus.png) |
-| Salve Regina playing | [1700 ms](emu-salve-playing.png) |
-| Sounding note lit | [1440 ms](emu-salve-note-lit.png), same input script through PLAY |
-| Rosarium | [2180 ms](emu-rosarium.png) |
+| Boot and Missa | [Boot splash](emu-boot.png) · [Missa](emu-missa.png) |
+| Calendarium | [Calendar](emu-calendarium.png) |
+| Cantus | [Stopped](emu-cantus.png) · [Gold sounding note](emu-salve-note-lit.png) · [Rest between phrases](emu-salve-playing.png) · [Scrolled window](emu-salve-scrolled.png) |
+| Holy God | [All parts](emu-holy-god-all.png) · [Soprano](emu-holy-god-soprano.png) · [Alto](emu-holy-god-alto.png) · [Tenor](emu-holy-god-tenor.png) · [Bass](emu-holy-god-bass.png) |
+| Rosarium | [Creed and crucifix](emu-rosarium.png) · [Decade bead](emu-rosary-bead.png) |
 
-All four mode captures match the upstream host renderer pixel for pixel
-when compared in the same states. [Host display script](host-display.script)
+## Browser
+
+The local Pages build ran the packaged WASM firmware in headless Chromium.
+The buffered fallback handled playback when AudioWorklet initialization
+stalled. The browser accepted SCL and PLAY and produced a measurable Cantus
+signal. Chromium also played the site OGG independently.
+[Browser Missa](browser-missa.png) · [Browser Cantus](browser-cantus.png) · [Browser checks](browser-run.txt)
+
+Physical audio, USB updating and V15 recovery await a hardware test.

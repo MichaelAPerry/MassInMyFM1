@@ -18,3 +18,17 @@
 - Added a local-package browser updater, a Pages workflow, guides and
   attribution. Measured the host output and checked the site in Chromium
   at phone and desktop widths. See [REPORT-DONE](REPORT-DONE.md).
+
+## 2026-12-11 · Review round 3
+
+- Codex applied the owner's ten-item review in the working tree. The score
+  renderer uses clefs, diatonic pitch and ledger lines. The score sweep
+  exposed a source label collision at the highest chant pitch and covers
+  that position after the layout adjustment.
+- Measured Miku-FM 0.9 and MISSA through the same fm1-emu recording path.
+  Adjusted gain for solo and ensemble playback and reran the long firmware
+  recordings and the site OGGs. The sustained MISSA tones measure higher
+  in LUFS, with peaks within 2.8 dB of Miku-FM.
+- The site uses a checked package for both Web MIDI installation and the
+  browser emulator. Build, audio and capture evidence are in the
+  [round 3 report](REPORT-DONE.md).
