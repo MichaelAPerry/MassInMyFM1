@@ -1,0 +1,18 @@
+Chromium primary AudioWorklet
+Installer auto-fetch, hash rejection, local fallback, wrong stock file and SysEx request passed.
+start status:  []
+Browser audio node: AudioWorkletNode
+Browser Cantus peak: 0.492340087890625
+Browser Creed peak: 0.300994873046875
+Desktop and mobile screens, actual Wasm firmware boot and playback, OGG playback passed.
+
+Chromium with worklet startup disabled to exercise buffered fallback
+Installer auto-fetch, hash rejection, local fallback, wrong stock file and SysEx request passed.
+start status:  []
+Browser audio node: ScriptProcessorNode
+Browser Cantus peak: 0.492340087890625
+Browser Creed peak: 0.300994873046875
+Desktop and mobile screens, actual Wasm firmware boot and playback, OGG playback passed.
+
+Served package SHA-256
+c12dce3d29a126193ce22ef36343b63db4206a1ce168047ca18c286de473f8ec  missa.fwsc

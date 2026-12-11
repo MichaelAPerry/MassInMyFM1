@@ -74,6 +74,7 @@ static struct layout_strip {
 static struct layout_strip *layout;
 static struct layout_box *figure;
 static int layout_offset;
+static int active_center, active_caption_y;
 
 static struct layout_box *layout_box(const char *label, const char *name)
 {
@@ -118,6 +119,7 @@ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
     layout = &strips[h == CANVAS_ROWS];
     layout->count = 0;
     layout_offset = h == CANVAS_ROWS ? LCD_SIZE - CANVAS_ROWS : 0;
+    if (layout_offset) active_center = -1;
     width = w;
     height = h;
     for (uint32_t i = 0; i < w * h; ++i) canvas[i] = bg;
@@ -152,7 +154,9 @@ static uint16_t blend565(uint16_t bg, uint16_t fg, unsigned alpha)
 }
 static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
-    struct layout_box *box = layout_box(s, NULL);
+    struct layout_box *box = figure ? figure : layout_box(s, NULL);
+    int text_start = x;
+    if (*s == ' ') text_start += f->adv[0];
     for (; *s; ++s) {
         unsigned i = glyph_index(f, (uint8_t)*s);
         const uint8_t *glyph = f->data + f->off[i];
@@ -172,6 +176,11 @@ static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char
         }
         x += f->adv[i];
     }
+    if (figure && strcmp(figure->figure, "caption") == 0 && c == RGB(255, 214, 126)) {
+        assert(active_center == -1);
+        active_center = (text_start + x) / 2;
+        active_caption_y = y + layout_offset;
+    }
     return x;
 }
 
@@ -184,11 +193,33 @@ static void check_layout(const char *capture)
     for (unsigned strip = 0; strip < 2; ++strip)
         for (unsigned i = 0; i < strips[strip].count; ++i)
             boxes[count++] = &strips[strip].boxes[i];
+    unsigned dots = 0;
     for (unsigned i = 0; i < count; ++i) {
         const struct layout_box *text = boxes[i];
         bool dot = text->figure && strcmp(text->figure, "word dot") == 0;
-        if ((text->figure && !dot) || text->left >= text->right) continue;
-        const char *label = dot ? text->figure : text->label;
+        bool caption = text->figure && strcmp(text->figure, "caption") == 0;
+        if (text->left >= text->right) continue;
+        assert(text->left >= 0 && text->right <= LCD_SIZE);
+        assert(text->top >= 0 && text->bottom <= LCD_SIZE);
+        if (text->figure && !dot && !caption) continue;
+        const char *label = text->figure ? text->figure : text->label;
+        if (dot) {
+            ++dots;
+            assert(text->right - text->left == 5 && text->bottom - text->top == 5);
+            assert(active_center >= 0);
+            int lift = active_caption_y - (text->top + 2);
+            assert(lift >= 0 && lift <= 3);
+            assert(screen[text->top + 2][text->left + 2] == CHURCH_LIGHT);
+        }
+        if (caption && settings.mode == 2) {
+            for (unsigned j = 0; j < count; ++j) {
+                const struct layout_box *other = boxes[j];
+                if (other->figure && (!strcmp(other->figure, "staff") || !strcmp(other->figure, "notes")))
+                    assert(other->bottom <= text->top);
+                if (strstr(other->label, " bpm / "))
+                    assert(text->bottom + 3 <= other->top);
+            }
+        }
         for (int y = text->top; y < text->bottom; ++y) {
             int edge = church_inner_edge(y) + 5;
             if (y < 5 || y >= LCD_SIZE - 5 || text->left < edge ||
@@ -210,6 +241,7 @@ static void check_layout(const char *capture)
             }
         }
     }
+    assert(dots == (unsigned)(active_center >= 0));
 }
 
 static void tap(unsigned button)
@@ -286,7 +318,9 @@ int main(int argc, char **argv)
     audio(20);
     shot(dir, "cantus-playing");
     before = blits;
-    audio(34);
+    audio(8);
+    shot(dir, "cantus-caption-arc");
+    audio(26);
     assert(blits > before);
     shot(dir, "cantus-next-note");
     tap(B_PLAY);
@@ -304,6 +338,10 @@ int main(int argc, char **argv)
     shot(dir, "cantus-complete");
     turn(EN_K1, 1);
     shot(dir, "cantus-hymn");
+    tap(B_PLAY);
+    audio(140);
+    shot(dir, "cantus-hymn-playing");
+    tap(B_REC);
     turn(EN_PRESET, 1);
     tap(B_PLAY);
     audio(30);
@@ -327,9 +365,15 @@ int main(int argc, char **argv)
     shot(dir, "rosarium-prayer-text");
     turn(EN_SELECT, 1);
     shot(dir, "rosarium-prayer-next-page");
+    tap(B_PLAY);
+    audio(270);
+    shot(dir, "rosarium-creed-listening");
     tap(B_GLO);
     turn(EN_SELECT, 1);
     shot(dir, "rosarium-our-father");
+    tap(B_GLO);
+    shot(dir, "rosarium-our-father-text");
+    tap(B_GLO);
     tap(B_PLAY);
     audio(270);
     assert(speech.elapsed > 60000);
@@ -384,7 +428,7 @@ int main(int argc, char **argv)
             church_body(0, 0);
             check_layout("rosary mystery sweep");
             prayer_text = true;
-            for (unsigned page = 0; page < 4; ++page) {
+            for (unsigned page = 0; page < 9; ++page) {
                 prayer_page = page;
                 church_body(0, 0);
                 check_layout("prayer text sweep");
@@ -394,19 +438,15 @@ int main(int argc, char **argv)
             const missa_recording *clip = &missa_recordings[index];
             if (clip->frames && !(heard & (1u << index))) {
                 heard |= 1u << index;
-                for (unsigned word = 0; word < clip->count; ++word) {
-                    shown_speech_clock = (clip->words[word].start + 19) / 20;
+                unsigned last = clip->words[clip->count - 1].end / 20 + 1;
+                for (shown_speech_clock = 0; shown_speech_clock <= last; ++shown_speech_clock) {
                     church_body(0, 0);
-                    check_layout("spoken prayer sweep");
-                    if (shown_speech_clock >= 3) {
-                        shown_speech_clock -= 3;
-                        church_body(0, 0);
-                        check_layout("spoken prayer arc sweep");
-                    }
+                    check_layout("spoken prayer and arc sweep");
                 }
             }
             bead_started = false;
         }
+    assert(heard == 0x1fe);
     settings.mode = 2;
     for (score_selection = 0; score_selection < SCORE_COUNT; ++score_selection)
         for (player.part_mode = 0; player.part_mode < part_count(score_selection); ++player.part_mode)
@@ -418,6 +458,31 @@ int main(int argc, char **argv)
                 church_body(cursor, 1);
                 check_layout("Cantus arc sweep");
             }
+    for (score_selection = 0; score_selection < SCORE_COUNT; ++score_selection) {
+        unsigned count;
+        const missa_caption *words = score_words(&count);
+        player.part_mode = 0;
+        unsigned cursor = 0;
+        for (unsigned i = 0; i < count; ++i) {
+            unsigned start = words[i].start > 33 ? words[i].start - 33 : 0;
+            if (i && start < words[i - 1].start) start = words[i - 1].start;
+            for (shown_score_tick = start; shown_score_tick <= words[i].start; ++shown_score_tick) {
+                while (cursor < missa_scores[score_selection].count &&
+                       missa_scores[score_selection].events[cursor].tick <= shown_score_tick)
+                    ++cursor;
+                church_body(cursor, 1);
+                check_layout(missa_scores[score_selection].title);
+                if (shown_score_tick == words[i].start) {
+                    const struct layout_strip *body = &strips[1];
+                    for (unsigned j = 0; j < body->count; ++j) {
+                        const struct layout_box *box = &body->boxes[j];
+                        if (box->figure && !strcmp(box->figure, "word dot"))
+                            assert(box->left + 2 == active_center && box->top + 2 == active_caption_y);
+                    }
+                }
+            }
+        }
+    }
     assert(cuts == 0);
     printf("Preview: capture and date/prayer/score sweeps passed layout checks; 0 canvas cuts; transport and save checks passed\n");
     return 0;

@@ -8,6 +8,7 @@
 | Browser installer and vendored Web MIDI modules | GPL-3.0-only. Felucca by Leo Kuroshita (@kurogedelic), Hügelton Instruments. `fm1ota.js` and `fm1pkg.js` came via MIKU-FM1 from [Felucca revision 7435517](https://github.com/hugelton/Felucca/tree/743551712c36b3984392eea1dbe13a309907e17a/web). |
 | Barlow font and preview raster subset | SIL OFL 1.1, the Barlow Project Authors. [OFL text](tools/preview/Barlow-OFL.txt). |
 | Chant transcriptions and hymn event data | CC0 transcriptions or public-domain music data, as detailed in [MUSIC.md](docs/MUSIC.md). |
+| English hymn lyrics | Clarence A. Walworth, verse 1 of “Holy God, We Praise Thy Name,” *The Catholic Psalmist*, Dublin, 1858, p. 170. Public domain. [Source transcription](data/hymns/holy-god-walworth-1858-verse1.txt). |
 | Rosarium voice assets | Voice: ElevenLabs (AImee, Eleven v4). Generated December 11, 2026, on Michael Perry’s account. The voice assets include the source MP3s, the firmware sample pack and the decade recording. [Audio notes](docs/AUDIO.md). |
 | IMA ADPCM encoder and decoder | MIT, copyright 2026 Michael Perry. Adapted from [MPFM1](https://github.com/MichaelAPerry/MPFM1). [License](LICENSES/MPFM1-MIT.txt). |
 | Prayer texts | Traditional public-domain wording and a rendering of the 1917 Fátima prayer. [PRAYERS.md](docs/PRAYERS.md). |

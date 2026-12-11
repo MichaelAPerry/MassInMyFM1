@@ -138,8 +138,32 @@ def main():
     ap.add_argument("--check",action="store_true")
     args=ap.parse_args()
     events,end=to_events(json.loads(args.source.read_text(encoding="utf-8")))
-    verse_file = args.source.with_name("holy-god-verses.txt")
-    result=emit(events, end, verse_file.read_text(encoding="ascii") if verse_file.exists() else None)
+    annotated = args.source.with_name("holy-god-verses.txt")
+    walworth = args.source.with_name("holy-god-walworth-1858-verse1.txt")
+    underlay = None
+    if annotated.exists():
+        underlay = annotated.read_text(encoding="ascii")
+    elif walworth.exists():
+        # Split the supplied words in place, retaining spelling and case.
+        # “Heaven” occupies one sung syllable in this setting.
+        breaks = {
+            "holy": (2,),
+            "before": (2,),
+            "sceptre": (4,),
+            "above": (1,),
+            "adore": (1,),
+            "infinite": (2, 4),
+            "domain": (2,),
+            "everlasting": (2, 4, 8),
+        }
+
+        def split_word(match):
+            word = match[0]
+            edges = (0, *breaks.get(word.lower(), ()), len(word))
+            return "|".join(word[a:b] for a, b in zip(edges, edges[1:]))
+
+        underlay = re.sub(r"[A-Za-z]+", split_word, walworth.read_text(encoding="ascii"))
+    result = emit(events, end, underlay)
     if args.check:
         if args.output.read_text(encoding="utf-8") != result:
             raise SystemExit("generated SATB header is stale")

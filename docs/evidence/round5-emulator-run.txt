@@ -1,0 +1,50 @@
+c12dce3d29a126193ce22ef36343b63db4206a1ce168047ca18c286de473f8ec  missa.fwsc
+
+Optimized capture, full decade with bead view between caption snapshots
+time 217400 ms, 37438 audio halves (9584128 samples), LCD frames 1207
+Our Father, 10 Hail Marys and Glory Be
+Onsets (s): 1.965, 26.811, 44.569, 62.326, 80.084, 97.841, 115.599, 133.356, 151.114, 168.871, 186.629, 204.380
+Compared 16 seconds of PCM across all ten Hail Mary takes
+217.327 s, -8.56 dBFS, 2003 max adjacent-sample delta, 0 clipped samples, 0 repeated nonzero DMA halves
+  Integrated loudness:
+    I:         -17.3 LUFS
+    Threshold: -27.7 LUFS
+
+  Loudness range:
+    LRA:         2.1 LU
+    Threshold: -37.8 LUFS
+    LRA low:   -18.9 LUFS
+    LRA high:  -16.8 LUFS
+
+  True peak:
+    Peak:       -8.6 dBFS
+
+Optimized capture, Creed
+time 49000 ms, 8416 audio halves (2154496 samples), LCD frames 2237
+Packaged Creed: 2.136 s onset, 45.347 s above silence envelope, no clipping or discontinuity.
+
+Instruction-stepping smoke
+  0x02000e42  6683618
+cpu0: 9.6% in an ISR, 0.3% nested (23.7 M ISR instructions per emulated s)
+time 2400 ms, 22461 interrupts, 386 audio halves (98816 samples)
+interrupts by source: c0 irq 63 x22079, c0 irq 11 x382
+wav: smoke.wav (2.24 s)
+lcd frames=31 inverted=true display_on=true
+36 unknown MMIO accesses at 3 addresses (bring-up list, first 24):
+  read  @ 0x000100c0 first value=0x00000000 x1
+  read  @ 0x00040200 first value=0x00000000 x21
+  write @ 0x00040200 first value=0x00000000 x14
+
+Music audio check, regenerated package captures
+emu-salve-regina: 50.056s, 48.106s after onset, -6.15 dBFS, 0 clipped samples, 310 max second difference, 0 repeated DMA halves
+  145 note onsets checked, maximum error 0.003 cents
+emu-holy-god-all: 35.149s, 33.199s after onset, -5.78 dBFS, 0 clipped samples, 62 max second difference, 0 repeated DMA halves
+emu-holy-god-soprano: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 158 max second difference, 0 repeated DMA halves
+  44 note onsets checked, maximum error 0.004 cents
+emu-holy-god-alto: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 98 max second difference, 0 repeated DMA halves
+  40 note onsets checked, maximum error 0.016 cents
+emu-holy-god-tenor: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 98 max second difference, 0 repeated DMA halves
+  38 note onsets checked, maximum error 0.008 cents
+emu-holy-god-bass: 35.149s, 33.199s after onset, -6.51 dBFS, 0 clipped samples, 72 max second difference, 0 repeated DMA halves
+  43 note onsets checked, maximum error 0.005 cents
+Ensemble correlation against verified solo tracks: 0.99939

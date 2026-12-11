@@ -36,12 +36,12 @@ and bell. The FM-1 keyboard plays the selected timbre.
 
 For the four-part hymn, turn **PRESETS** while stopped to choose all voices
 or one voice. The SATB view uses a treble and bass grand staff. Gold marks
-notes currently sounding. In the Marian antiphons the gold dot follows
-the sung syllable beneath the staff. It stays with a syllable through its
-held notes. While paused, press **SEQ** to move to the next note or chord,
+notes currently sounding. In the Marian antiphons and the hymn, a gold
+dot follows the gold syllable below the staff. It stays with a syllable
+through its held notes. While paused, press **SEQ** to move to the next note or chord,
 then **PLAY** to resume. [Music sources](MUSIC.md)
 
-![Cantus displaying four parts of Holy God, We Praise Thy Name](screens/cantus-hymn.png)
+![Cantus displaying four parts of Holy God, We Praise Thy Name](screens/cantus-hymn-playing.png)
 
 ## Rosarium
 
@@ -56,9 +56,9 @@ The mystery name appears with its decade. Each decade begins at a large
 Our Father bead and follows ten small beads. Gold marks the current location.
 The medal and cross mark the opening and closing prayers. Press **GLO**
 to switch between the beads and the prayer text. When a recording plays,
-the text follows it and a gold dot marks the current word. The Creed and
-the announcements are read on screen. Turn **SELECT** to page through those
-prayers or any prayer opened for reading before pressing **PLAY**.
+the text follows it. Gold marks the current word and the dot moves with
+it. The mystery announcements can be read on screen. Turn **SELECT**
+to page through a prayer opened for reading before pressing **PLAY**.
 [Audio notes](AUDIO.md)
 
 ![Rosarium on the first Luminous Mystery](screens/rosarium-decade.png)

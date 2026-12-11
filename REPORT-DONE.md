@@ -1,5 +1,7 @@
 # MISSA review round 3
 
+[Current review and checks](#round-5)
+
 | Item | Before | After |
 | --- | --- | --- |
 | 1. Chant staff | Notes along a roughly 10 px strip. | Four lines span 42 px. The top-line C clef follows the bundled GABC sources. Six-pixel square puncta sit on their pitches with ledger lines and B-flat marks as needed. Playback scrolls by onset with two previous onsets in view when available. Gold marks the sounding note. [Playing](docs/screens/cantus-playing.png) · [Scrolled](docs/evidence/emu-salve-scrolled.png) |
@@ -96,3 +98,47 @@ the corresponding USCCB annual editions.
   and uses spacing and type to distinguish staff, text and controls.
   The preview checked caption bounds and arcs and all 240 × 240 staff
   windows. The site playback control sits with the other recordings.
+
+## Round 5
+
+| Review item | Result |
+| --- | --- |
+| 1. Reading marker | A filled, 5 px gold dot sits above the active syllable or word. The text under it turns gold. A short eased arc carries the dot to the next position on the same line. The dot holds through sustained notes and follows the caption to the next line. [Chant](docs/evidence/round5-chant.png) · [Mid-bounce](docs/screens/cantus-caption-arc.png) · [Spoken Creed](docs/evidence/round5-creed-playing.png) |
+| 2. Chant spacing | Lyrics have a dedicated band below the chant staff and above the transport line. PLAY, pause and SEQ follow the same note clock. [Paused](docs/evidence/round5-chant-paused.png) · [Single step](docs/evidence/round5-chant-next-note.png) |
+| 3. Hymn captions | The generator reads the supplied public-domain Walworth verse, aligns the syllables to soprano onsets and repeats the setting’s final couplet. The caption appears with the grand staff and in each solo view. [Grand staff](docs/evidence/round5-hymn.png) · [Source](docs/MUSIC.md) · [Credit](LICENSING.md) |
+| 4. Prayer pages | Reading and spoken pages share a 20 px line height with up to four lines per page. [Our Father](docs/screens/rosarium-our-father-text.png) · [Creed](docs/evidence/round5-creed-page.png) |
+| 5. Pendant | The medal, three Hail Mary beads, opening Our Father bead and crucifix share the loop’s centerline. [Rosary](docs/evidence/round5-rosarium.png) |
+| 6. Voice pack | All eight prayers play at 4.5 kHz. The packer shortens measured quiet runs and shifts word timings with each cut. The pack is **417,384 B** and leaves **6,600 B** in application flash. [Bytes per prayer](docs/AUDIO.md) |
+
+The 240 × 240 sweep covers every staff cursor, every ensemble caption
+transition and every 20 ms playback update for all eight prayers. It
+checks the 5 × 5 dot, its position at syllable onsets, the staff-to-lyric
+and lyric-to-transport clearance, and zero canvas cuts. The design
+review checked that gold communicates the reading and playback state,
+plain labels name the music and prayer, spacing establishes hierarchy,
+and the staff and Rosary symbols serve the current task.
+
+- All 16 Python tests, C calendar, Rosary and music tests, generated data
+  checks and host control, audio and save/reboot smoke passed. The host
+  compiler reports the existing upstream warnings in `sense.c` and
+  `plat_host.c`. Device build `FA763636` passed. All three build checksums
+  and the site package’s separate checksum matched.
+  [Device build](docs/evidence/round5-device-build.txt)
+- Both fm1-emu modes booted the final package. The optimized runner
+  recorded the full decade and a separate Creed take. The decade
+  measured −17.3 LUFS and −8.6 dBFS true peak, with zero clipped samples
+  and zero repeated nonzero DMA halves. The six synthesized music
+  captures matched their prior WAVs byte for byte and passed the pitch
+  and continuity checks. [Runner results](docs/evidence/round5-emulator-run.txt) ·
+  [Listen to the decade](site/listen/rosarium-decade.ogg)
+- Chromium at 390 and 1080 px passed the installer checks. The primary
+  AudioWorklet and the buffered fallback each played Cantus and the
+  Creed. The replacement decade OGG also played. I reviewed all 30
+  preview captures and 20 packaged-firmware captures at 480 × 480,
+  along with the host and browser screens.
+  [Captures and browser results](docs/evidence/README.md#round-5)
+- A transcription check on all eight firmware-decoded prayers scored
+  88.9%–100% normalized word-sequence similarity with Whisper small.en.
+  A second pass with large-v3 matched all normalized Creed tokens.
+  Physical FM-1 listening, installation and recovery remain open.
+  [Audio notes](docs/AUDIO.md)

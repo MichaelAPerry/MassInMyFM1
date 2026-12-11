@@ -16,11 +16,11 @@ the prayerbook's spelling, case and punctuation on screen.
 
 ## Device pack
 
-The packer band-limits the mono signal before resampling to 6 kHz. It trims
-quiet ends while preserving speech, moves word timestamps by the leading
-trim, compresses the voice dynamics, sets the PCM peak to about −6.2 dBFS
-and fades both ends. Data uses the
-MPFM1 IMA ADPCM block format. Each 132-byte block has a four-byte initial
+The packer band-limits the mono signal before resampling to 4.5 kHz.
+It trims quiet ends and shortens measured quiet runs between words.
+The same cuts shift the word timestamps. It compresses the voice
+dynamics, sets the PCM peak to about −6.2 dBFS and fades both ends.
+Data uses the MPFM1 IMA ADPCM block format. Each 132-byte block has a four-byte initial
 decoder state and 256 four-bit samples. Firmware reads one block at a time
 from flash and interpolates to 44.1 kHz in the audio callback. It decodes
 at most one source sample per output frame and uses no file I/O or dynamic
@@ -28,21 +28,28 @@ allocation in playback.
 
 | Prayer | Trimmed duration | ADPCM bytes in the app |
 | --- | ---: | ---: |
-| Sign of the Cross | 5.43 s | 16,896 |
-| Our Father | 24.40 s | 75,504 |
-| Hail Mary | 17.35 s | 53,724 |
-| Glory Be | 12.05 s | 37,356 |
-| Fatima Prayer | 11.24 s | 34,848 |
-| Apostles’ Creed | 46.39 s | 0 (143,616 required) |
-| Hail Holy Queen | 40.04 s | 123,948 |
-| Concluding prayer | 25.65 s | 79,464 |
-| **Total packed** | **136.16 s** | **421,740** |
+| Sign of the Cross | 5.290 s | 12,276 |
+| Our Father | 24.209 s | 56,232 |
+| Hail Mary | 16.849 s | 39,204 |
+| Glory Be | 11.840 s | 27,588 |
+| Fatima Prayer | 11.220 s | 26,136 |
+| Apostles’ Creed | 45.448 s | 105,468 |
+| Hail Holy Queen | 39.279 s | 91,212 |
+| Concluding prayer | 25.530 s | 59,268 |
+| **Total** | **179.665 s** | **417,384** |
 
-At 6 kHz, all eight would use 565,356 bytes before the application and
-word timings. The Creed did not fit after the six higher-priority
-recordings. The concluding prayer fit in the remaining space. The Creed
-and the announcement of each mystery are available to read.
+All eight recordings fit. The app uses 574,964 B of its 581,564 B
+flash slot, leaving 6,600 B free. The mystery announcements are available
+to read.
+
+As an intelligibility check, Whisper small.en transcribed all eight clips
+after decoding them with the firmware’s playback code. The normalized
+word-sequence similarity to the supplied timings ranged from 88.9% to
+100%, with the Creed at 92.8%. Whisper large-v3 matched all normalized
+Creed tokens in a second pass. These scores measure transcription
+agreement. A separate emulator capture verified that the complete Creed
+played.
 
 Run `python3 -B tools/voice_to_header.py` to regenerate the pack. Pass
 `--check` to compare a fresh conversion against the checked-in header.
-See the [packaged decade capture](evidence/README.md#round-4-rosarium).
+See the [packaged decade capture](evidence/README.md#round-5).

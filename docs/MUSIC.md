@@ -21,13 +21,12 @@
 - Duration: 96 quarter-note beats, default 100 BPM.
 - Source score is historical and described as US public domain; the MISSA event transcription is provided under CC0. No modern copyrighted English liturgical texts or lyrics are bundled.
 - Compiler: `tools/parts_to_events.py` to `app/holy_god_score.h`.
-- English text source for the lyric underlay is Clarence A. Walworth,
-  *The Catholic Psalmist*, Dublin, 1858, p. 170. The firmware currently
-  plays the hymn without captions. The compiler accepts the checked
-  transcription in `data/hymns/holy-god-verses.txt`, with six lines per
-  stanza, blank lines between stanzas and `|` between syllables within
-  a word. It sets the verse to the soprano onsets and repeats the final
-  couplet with the setting. KNOB 2 selects a verse when a text is present.
+- Clarence A. Walworth’s first English verse appears under the grand staff
+  and the solo parts. The text is public domain and comes from
+  *The Catholic Psalmist*, Dublin, 1858, p. 170. The compiler reads
+  [the verse transcription](../data/hymns/holy-god-walworth-1858-verse1.txt),
+  splits its syllables and aligns them to soprano note onsets. The
+  setting repeats the final couplet. Gold marks the current syllable.
   [John Julian’s source reference](https://hymnary.org/person/Walworth_CA)
 - **Not** a mandated proper chant for every Mass. It is an optional traditional hymn.
 

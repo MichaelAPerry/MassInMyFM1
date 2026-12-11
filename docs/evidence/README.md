@@ -106,3 +106,45 @@ python3 docs/evidence/check_decade.py build/emu/round4-decade/decade.wav
 | Word-following over a decade | [Our Father](round4-our-father.png) · [Hail Mary](round4-hail-mary.png) · [Glory Be](round4-glory-be.png) |
 | Cantus transport | [Playing](round4-chant.png) · [Paused](round4-chant-paused.png) · [After SEQ](round4-chant-next-note.png) |
 | Four-part hymn | [Grand staff](round4-hymn.png) |
+
+## Round 5
+
+Device build `FA763636` (`FM-1_6300`) supplied the captures below and
+the site installer. The package SHA-256 is
+`c12dce3d29a126193ce22ef36343b63db4206a1ce168047ca18c286de473f8ec`.
+[Build log](round5-device-build.txt) · [Package checksum](../../site/missa.fwsc.sha256)
+
+| Capture | Screen |
+| --- | --- |
+| Modes and boot | [Boot](round5-boot.png) · [Missa](round5-missa.png) · [Calendarium](round5-calendarium.png) · [Cantus](round5-cantus.png) |
+| Chant transport | [Playing](round5-chant.png) · [Paused](round5-chant-paused.png) · [After SEQ](round5-chant-next-note.png) · [Scrolled](round5-chant-scrolled.png) |
+| Hymn text and notation | [Grand staff](round5-hymn.png) · [Soprano](round5-soprano.png) · [Alto](round5-alto.png) · [Tenor](round5-tenor.png) · [Bass](round5-bass.png) |
+| Rosary and decade | [Loop and pendant](round5-rosarium.png) · [Our Father](round5-our-father.png) · [Hail Mary](round5-hail-mary.png) · [Glory Be](round5-glory-be.png) |
+| Apostles’ Creed | [Reading](round5-creed-page.png) · [Spoken](round5-creed-playing.png) · [Later page](round5-creed-later.png) |
+| Chromium AudioWorklet | [Cantus](round5-browser-cantus.png) · [Creed](round5-browser-creed.png) |
+
+The six recorded chant and hymn takes match the round 3 WAVs byte for
+byte. The pitch, peak and continuity checks passed on the fresh captures.
+A separate 49-second Creed take from the new package confirmed 45.347
+seconds of speech above the silence threshold, zero clipping and no
+adjacent-sample change above the continuity threshold.
+
+```sh
+docs/evidence/capture-decade.sh /path/to/patched/fm1-emu build/emu/r5-decade
+python3 docs/evidence/check_decade.py build/emu/r5-decade/decade.wav
+```
+
+The decade contains the Our Father, ten Hail Marys and Glory Be.
+The runner returned to the beads between caption snapshots. The raw
+capture is 217.327 seconds, −17.3 LUFS integrated and −8.6 dBFS true
+peak. The PCM check passed prayer order, durations, quiet gaps and
+16 seconds of sample-for-sample comparison across the ten Hail Mary
+takes. It found zero clipped samples and zero repeated nonzero DMA
+halves. The site OGG trims 1.8 seconds of startup and folds the identical
+channels to mono. [Decade recording](../../site/listen/rosarium-decade.ogg) ·
+[Emulator and PCM checks](round5-emulator-run.txt)
+
+Chromium verified the site package and played the chant and Creed through
+the primary AudioWorklet. A second run forced the buffered fallback
+and played both again. The site decade OGG played in both runs.
+[Browser checks](round5-browser-run.txt)

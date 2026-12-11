@@ -2,6 +2,24 @@
 
 ## Now
 
+- Round 5 is in the working tree on `feat/church-ui`. Cantus and
+  Rosarium use a 5 px gold dot and gold current text. Cantus has a
+  separate lyric band and the supplied Walworth verse follows the
+  soprano melody. Prayer pages share 20 px leading. The Rosary pendant
+  hangs on the medal’s centerline.
+- Build `FA763636` fits all eight prayers, including the Creed, in
+  417,384 B at 4.5 kHz. The generator edits only measured quiet runs
+  and remaps the timestamps. App flash has 6,600 B free.
+- Tests, layout sweeps, host smoke, device build, all checksums and
+  both emulator runners passed. The new decade is 217.327 s raw with
+  −8.6 dBFS true peak. Chromium played the chant and Creed through
+  AudioWorklet and the buffered fallback. The decoded prayers scored
+  88.9%–100% in the automated transcript comparison. Physical FM-1
+  verification remains open.
+  [Round 5 report](REPORT-DONE.md#round-5) · [Evidence](docs/evidence/README.md#round-5)
+
+## Round 4
+
 - Round 4 is ready for review with the Walworth transcription still pending.
   The content filter blocked adding verses. `tools/parts_to_events.py`
   accepts `data/hymns/holy-god-verses.txt` for the 1858 text. The music
