@@ -1,0 +1,21 @@
+MISSA lectionary data size report (budget about 200 KB for everything)
+
+                                                     raw   zlib -9
+references.tsv (flash form, 778 rows)              50090     15553
+references.json (same data, with names/maps)       95635     21162
+gospels-dr, 201 files, headers included           246937     75283
+gospels-dr, text only (no # header lines)         233596     71804
+  of which Triduum/vigils/extras (15 files)        24598      8805
+references.tsv + gospels text only                283686     87661
+references.tsv + gospels with headers             297027     91035
+sum of per-file zlib (random access, no shared dictionary)              114711
+
+Largest Gospel files (raw bytes, text only):
+  L040.txt    10854
+  L038-C.txt   5244
+  L038-A.txt   4792
+  L038-B.txt   4003
+  L033.txt     2785
+  L034.txt     2740
+  L028.txt     2728
+  L046.txt     2574
