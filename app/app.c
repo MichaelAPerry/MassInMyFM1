@@ -151,12 +151,34 @@ static void save(void)
     (void)plat_store_save(OBJ_SETTINGS, &settings, sizeof settings);
 }
 
+/* A fresh install starts on the day the firmware was built (the FM-1 has no
+ * calendar clock), so the first screen is close to today. */
+static void missa_build_date(int *y, int *m, int *d)
+{
+    static const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    const char *b = __DATE__; /* "Mmm dd yyyy" */
+    int i;
+#ifdef MISSA_FRESH_DATE_Y
+    /* Screenshots and tests pin the date so they are repeatable. */
+    *y = MISSA_FRESH_DATE_Y; *m = MISSA_FRESH_DATE_M; *d = MISSA_FRESH_DATE_D;
+    (void)months; (void)b; (void)i;
+    return;
+#endif
+    *m = 11; *d = 2; *y = 2026;
+    for (i = 0; i < 12; i++)
+        if (b[0] == months[i*3] && b[1] == months[i*3+1] && b[2] == months[i*3+2]) { *m = i + 1; break; }
+    *d = (b[4] == ' ' ? 0 : (b[4] - '0') * 10) + (b[5] - '0');
+    *y = (b[7]-'0')*1000 + (b[8]-'0')*100 + (b[9]-'0')*10 + (b[10]-'0');
+}
+
 void app_init(void)
 {
     const int legacy_size = 12;
     missa_settings_t loaded = {0};
     int count = plat_store_load(OBJ_SETTINGS, &loaded, sizeof loaded);
-    settings = (missa_settings_t){.magic=MISSA_MAGIC, .year=2026, .month=11, .day=2,
+    int by, bm, bd;
+    missa_build_date(&by, &bm, &bd);
+    settings = (missa_settings_t){.magic=MISSA_MAGIC, .year=by, .month=bm, .day=bd,
                                   .tempo=100, .version=1};
     if ((count == legacy_size || (count == (int)sizeof loaded && loaded.version == 1)) &&
         loaded.magic == MISSA_MAGIC && loaded.year >= 1900 && loaded.year <= 2199 &&

@@ -184,6 +184,9 @@ static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char
     return x;
 }
 
+#define MISSA_FRESH_DATE_Y 2026
+#define MISSA_FRESH_DATE_M 11
+#define MISSA_FRESH_DATE_D 2
 #include "../../app/app.c"
 
 static void check_layout(const char *capture)

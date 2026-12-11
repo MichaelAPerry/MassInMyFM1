@@ -9,7 +9,7 @@ and Rosary position for the next power-on. [Full control map](CONTROLS.md)
 
 The altar scene shows the day’s liturgical colour and rank. Use **OCT−** or
 **OCT+** to move the date one day at a time. The date starts at the saved
-value, or at November 2, 2026 on a fresh install. fm1-base supplies elapsed
+value, or at the day the firmware was built on a fresh install. fm1-base supplies elapsed
 time counters, so the civil date is set manually.
 
 ![Missa on All Souls’ Day](screens/missa.png)
