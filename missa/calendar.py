@@ -32,7 +32,6 @@ def easter(year: int) -> date:
     return date(year, month, day + 1)
 
 def advent_start(year: int) -> date:
-    christmas = date(year, 12, 25)
     # Sunday nearest November 30, between Nov 27 and Dec 3.
     nov27 = date(year, 11, 27)
     return nov27 + timedelta(days=(6 - nov27.weekday()) % 7)
@@ -41,18 +40,35 @@ def cycles(d: date) -> tuple[str, str]:
     year = d.year + (d >= advent_start(d.year))
     return "ABC"[(year - 1) % 3], "II" if d.year % 2 == 0 else "I"
 
-def observance(d: date) -> Observance:
+def observance(d: date, *, ascension_thursday: bool = False) -> Observance:
+    """Return the U.S. reference observance, with Ascension on Sunday by default."""
     e = easter(d.year)
     ash = e - timedelta(days=46)
     palm = e - timedelta(days=7)
     pentecost = e + timedelta(days=49)
     advent = advent_start(d.year)
-    prior_advent = advent_start(d.year - 1)
-    christmas_end = date(d.year, 1, 6)  # only broad season approximation
-    if d >= advent:
-        season, color = "Advent", "violet"
-    elif d >= date(d.year, 12, 25) or d <= christmas_end:
+    jan2 = date(d.year, 1, 2)
+    epiphany = jan2 + timedelta(days=(6 - jan2.weekday()) % 7)
+    baptism = epiphany + timedelta(days=1 if epiphany.day >= 7 else 7)
+    ascension = e + timedelta(days=39 if ascension_thursday else 42)
+    joseph = date(d.year, 3, 19)
+    if joseph >= palm:
+        # Follow the U.S. Holy Week precedent documented in 2008.
+        joseph = palm - timedelta(days=1)
+    elif joseph.weekday() == 6:
+        joseph += timedelta(days=1)
+    annunciation = date(d.year, 3, 25)
+    if palm <= annunciation <= e + timedelta(days=7):
+        annunciation = e + timedelta(days=8)
+    elif annunciation.weekday() == 6:
+        annunciation += timedelta(days=1)
+    immaculate = date(d.year, 12, 8)
+    if immaculate.weekday() == 6:
+        immaculate += timedelta(days=1)
+    if d >= date(d.year, 12, 25) or d <= baptism:
         season, color = "Christmas", "white"
+    elif d >= advent:
+        season, color = "Advent", "violet"
     elif ash <= d < e:
         season, color = "Lent", "violet"
     elif e <= d <= pentecost:
@@ -67,6 +83,16 @@ def observance(d: date) -> Observance:
         e - timedelta(days=2): ("Good Friday", "triduum", "red", "Triduum"),
         e - timedelta(days=1): ("Holy Saturday", "triduum", "violet", "Triduum"),
         pentecost: ("Pentecost Sunday", "solemnity", "red", "Easter"),
+        ascension: ("Ascension of the Lord", "solemnity", "white", "Easter"),
+        e + timedelta(days=56): ("Most Holy Trinity", "solemnity", "white", "Ordinary Time"),
+        e + timedelta(days=63): ("Corpus Christi", "solemnity", "white", "Ordinary Time"),
+        advent - timedelta(days=7): ("Christ the King", "solemnity", "white", "Ordinary Time"),
+        advent: ("First Sunday of Advent", "sunday", "violet", "Advent"),
+        epiphany: ("Epiphany of the Lord", "solemnity", "white", "Christmas"),
+        baptism: ("Baptism of the Lord", "feast", "white", "Christmas"),
+        annunciation: ("Annunciation of the Lord", "solemnity", "white", season),
+        joseph: ("Saint Joseph, Spouse of the Blessed Virgin Mary", "solemnity", "white", season),
+        immaculate: ("Immaculate Conception", "solemnity", "white", "Advent"),
         date(d.year, 11, 1): ("All Saints", "solemnity", "white", season),
         date(d.year, 11, 2): ("Commemoration of All the Faithful Departed", "commemoration", "violet", season),
         date(d.year, 12, 25): ("Nativity of the Lord", "solemnity", "white", "Christmas"),
