@@ -67,3 +67,7 @@ and available option for layout. 2029 and 2030 are computed projections
 using the national data and recurring corrections. Those years still
 need comparison with their annual USCCB editions when published.
 [USCCB calendar index](https://www.usccb.org/committees/divine-worship/liturgical-calendar)
+
+Saint Mary Magdalene is a Feast on July 22, with white vestments. The
+firmware corrects the imported grade and retains Sunday precedence where
+July 22 falls on a Sunday. [Congregation for Divine Worship decree, 3 June 2016](https://www.vatican.va/roman_curia/congregations/ccdds/documents/sanctae-m-magdalenae-decretum_en.pdf)

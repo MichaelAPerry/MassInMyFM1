@@ -63,3 +63,27 @@ shot missa-reboot-today.png
 tap SEL
 wait 80
 shot missa-reboot.png
+# Choose First Sunday of Advent 2026 from Today.
+reboot
+wait 600
+turn K2 -11
+turn K2 10
+turn K1 -30
+turn K1 28
+turn K3 -299
+turn K3 126
+tap PLAY
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+wait 80
+shot missa-lectio.png
+tap PLAY
+wait 80
+shot missa-gospel-first.png
+turn SELECT 3
+wait 80
+shot missa-gospel-last.png
+tap PLAY
+wait 80

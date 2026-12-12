@@ -166,3 +166,58 @@ and the staff and Rosary symbols serve the current task.
   beads and pendant. Build `2C9817E3` leaves 6,600 B of app flash.
   All build checksums and the site package checksum matched.
   Physical FM-1 verification remains open.
+
+## Round 9
+
+Lectio shows reading references for all 1,826 dates in the 2026–2030 U.S.
+calendar. KNOB 1 moves the date and KNOB 2 browses the day’s observances.
+Optional memorials start with weekday readings. EDIT shows other readings
+when offered. PLAY opens the Gospel where text is available. SELECT turns
+pages and PLAY returns to the references. The Gospel uses Rosarium’s 20 px
+leading and four-line pages. It remains still so the reader sets the pace.
+
+The 201 passages use the public-domain Douay-Rheims, Challoner revision.
+The pack follows the supplied short forms and keeps psalm citations at
+chapter level. The source notes document Mass forms, verse numbering and
+alternate text availability. [Lectionary sources](data/lectionary/SOURCES.md) · [Credits](LICENSING.md)
+
+Saint Mary Magdalene’s July 22 observance is a white Feast. The calendar
+test checks the feast and Sunday precedence. [Decree of 3 June 2016](https://www.vatican.va/roman_curia/congregations/ccdds/documents/sanctae-m-magdalenae-decretum_en.pdf)
+
+| Flash and RAM | Bytes |
+| --- | ---: |
+| Deduplicated reference strings, date and choice tables | 43,851 |
+| Compressed Gospel passages | 144,697 |
+| Gospel index | 1,616 |
+| Total lectionary data before alignment | 190,164 |
+| Gospel decode buffer | 10,492 |
+| App binary, build `2490CDCF` | 768,144 |
+| App slot capacity | 872,380 |
+| Free app flash | 104,236 |
+
+The app slot ends at `0xDA000` and the upgrade clear range ends at
+`0xE0000`. Settings and panel calibration use A/B pairs at `0xDA000`
+and `0xDE000`. The first installation starts from defaults. The firmware
+build and site download passed SHA-256 verification. The installer parser
+accepted the larger package. [Install](docs/INSTALL.md) · [Package checksum](site/missa.fwsc.sha256)
+
+- `make -C tests` and `python3 -m unittest discover -s tests` passed.
+  The C decoder reproduced all 201 Gospel passages byte for byte after
+  removing verse labels and normalizing apostrophes.
+- `make -C tools/preview` checked 2,848 reference pages across all dates,
+  calendar choices and reading variants, and 1,750 Gospel pages. It
+  found zero clipping after the spacing fixes.
+- Inspected all four preview captures at 2×. The rose window communicates
+  liturgical colour. Type and spacing group the citations. The page
+  counter shows progress and the footer names the next action.
+  [Weekday](docs/screens/lectio-weekday.png) · [Sunday](docs/screens/lectio-sunday.png) · [First page](docs/screens/lectio-gospel-first.png) · [Last page](docs/screens/lectio-gospel-last.png)
+- Native device build and host smoke passed using the existing Pillow
+  environment. The host smoke reached the first and last Gospel pages and
+  retained its audio and save checks. Physical FM-1 installation and
+  on-device verification remain pending.
+- The optimized fm1-emu run opened Lectio, advanced to the last Gospel
+  page and returned to the references. The instruction-stepping run
+  produced identical reference, first-page and second-page images.
+  The browser emulator’s WASM worklet read through the last page and
+  rebooted to the confirmed date from its saved sector at `0xDA000`.
+  Reviewed the packaged and host Gospel captures at 2×.

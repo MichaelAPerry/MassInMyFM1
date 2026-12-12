@@ -2,6 +2,29 @@
 
 ## Now
 
+- Round 9 adds Lectio on main. It uses the 2026–2030 U.S. calendar and
+  lists each date’s readings. Optional memorials open with weekday readings.
+  KNOB 1 moves the date, KNOB 2 browses observances, EDIT shows other
+  readings, PLAY opens or closes a Gospel and SELECT turns pages.
+- The Gospel pages use the same typography and 20 px leading as the
+  Rosarium reader. They remain still so the reader controls the pace.
+  The 201 Douay-Rheims passages use 190,164 B including references and
+  indexes, with one 10,492 B decode buffer. The source notes define short
+  forms, psalm chapters and Mass forms.
+- Build `2490CDCF` uses a larger app slot ending at `0xDA000`. Its
+  768,144 B app has 104,236 B free. Settings and panel data move to
+  `0xDA000` and `0xDE000`. First installation starts from defaults.
+  The checked package, checksum and words file are in `site/`.
+- Saint Mary Magdalene is a white Feast on July 22. A Sunday still takes
+  precedence. The calendar generator keeps this correction on regeneration.
+- The preview checked 2,848 reference pages and 1,750 Gospel pages.
+  Four new captures were inspected at 2×. Device and host builds, host
+  smoke, checksums, both fm1-emu runners and the WASM worklet passed.
+  The worklet restored the saved date from 0xDA000. Physical installation
+  remains open. See [Round 9](REPORT-DONE.md#round-9).
+
+## Earlier rounds
+
 - Round 6 is in the working tree on `feat/church-ui`. Rosarium uses a
   58 × 42 px loop with equal arc-length bead spacing and a centered
   pendant. The highlighted crucifix leaves seven clear rows. The

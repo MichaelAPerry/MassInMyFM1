@@ -274,7 +274,7 @@
 2026-07-20	1	2	Weekday	Monday of the 16th Week of Ordinary Time	OT16.Mon:II		
 2026-07-21	0	2	Optional Memorial	Saint Lawrence of Brindisi	OT16.Tue:II		optional memorial: weekday readings
 2026-07-21	1	2	Weekday	Tuesday of the 16th Week of Ordinary Time	OT16.Tue:II		
-2026-07-22	0	1	Memorial	Saint Mary Magdalene	S603	OT16.Wed:II	memorial with proper readings
+2026-07-22	0	1	Feast	Saint Mary Magdalene	S603		
 2026-07-23	0	2	Optional Memorial	Saint Bridget	OT16.Thu:II		optional memorial: weekday readings
 2026-07-23	1	2	Weekday	Thursday of the 16th Week of Ordinary Time	OT16.Thu:II		
 2026-07-24	0	2	Optional Memorial	Saint Sharbel Makhluf, Hermit	OT16.Fri:II		optional memorial: weekday readings
@@ -786,7 +786,7 @@
 2027-07-20	1	2	Weekday	Tuesday of the 16th Week of Ordinary Time	OT16.Tue:I		
 2027-07-21	0	2	Optional Memorial	Saint Lawrence of Brindisi	OT16.Wed:I		optional memorial: weekday readings
 2027-07-21	1	2	Weekday	Wednesday of the 16th Week of Ordinary Time	OT16.Wed:I		
-2027-07-22	0	1	Memorial	Saint Mary Magdalene	S603	OT16.Thu:I	memorial with proper readings
+2027-07-22	0	1	Feast	Saint Mary Magdalene	S603		
 2027-07-23	0	2	Optional Memorial	Saint Bridget	OT16.Fri:I		optional memorial: weekday readings
 2027-07-23	1	2	Weekday	Friday of the 16th Week of Ordinary Time	OT16.Fri:I		
 2027-07-24	0	3	Optional Memorial	Saint Sharbel Makhluf, Hermit	OT16.Sat:I		optional memorial: weekday readings
@@ -1296,7 +1296,7 @@
 2028-07-20	1	2	Weekday	Thursday of the 15th Week of Ordinary Time	OT15.Thu:II		
 2028-07-21	0	2	Optional Memorial	Saint Lawrence of Brindisi	OT15.Fri:II		optional memorial: weekday readings
 2028-07-21	1	2	Weekday	Friday of the 15th Week of Ordinary Time	OT15.Fri:II		
-2028-07-22	0	1	Memorial	Saint Mary Magdalene	S603	OT15.Sat:II	memorial with proper readings
+2028-07-22	0	1	Feast	Saint Mary Magdalene	S603		
 2028-07-23	0	1	Sunday	16th Sunday of Ordinary Time	OT16:C		
 2028-07-24	0	2	Optional Memorial	Saint Sharbel Makhluf, Hermit	OT16.Mon:II		optional memorial: weekday readings
 2028-07-24	1	2	Weekday	Monday of the 16th Week of Ordinary Time	OT16.Mon:II		
@@ -2295,7 +2295,7 @@
 2030-07-20	1	3	Optional Memorial	Saturday Memorial of the Blessed Virgin Mary	OT15.Sat:II		optional memorial: weekday readings
 2030-07-20	2	3	Weekday	Saturday of the 15th Week of Ordinary Time	OT15.Sat:II		
 2030-07-21	0	1	Sunday	16th Sunday of Ordinary Time	OT16:B		
-2030-07-22	0	1	Memorial	Saint Mary Magdalene	S603	OT16.Mon:II	memorial with proper readings
+2030-07-22	0	1	Feast	Saint Mary Magdalene	S603		
 2030-07-23	0	2	Optional Memorial	Saint Bridget	OT16.Tue:II		optional memorial: weekday readings
 2030-07-23	1	2	Weekday	Tuesday of the 16th Week of Ordinary Time	OT16.Tue:II		
 2030-07-24	0	2	Optional Memorial	Saint Sharbel Makhluf, Hermit	OT16.Wed:II		optional memorial: weekday readings

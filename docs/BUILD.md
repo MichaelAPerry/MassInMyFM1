@@ -7,6 +7,10 @@ make -C tests
 make -C tools/preview
 ```
 
+Regenerate the firmware lectionary after editing its references, Gospel
+files or calendar with `python3 tools/lectionary/pack.py`. It prints the
+flash and decode-buffer sizes. See [lectionary sources](../data/lectionary/SOURCES.md).
+
 ## Native firmware
 
 MISSA stages its application on fm1-base revision

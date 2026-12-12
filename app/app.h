@@ -8,7 +8,8 @@ void app_splash(void);
 #define APP_BLOCK 256u
 #define APP_TOUCH
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+/* Two A/B pairs above app_end. The installer clears this data region on upgrade. */
+#define APP_STORE_MAP {0xDA000u, 0xDE000u}
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 void app_panic(void);

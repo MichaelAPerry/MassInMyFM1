@@ -17,6 +17,8 @@ all: calendar .build/rosary .build/music
 	cd .. && $(PYTHON) -B tools/gabc_to_events.py data/chants/regina-caeli-2290.gabc app/regina_caeli_score.h --symbol regina_caeli --check
 	cd .. && $(PYTHON) -B tools/calendar_to_header.py data/calendar | cmp - app/us_calendar.h
 	cd .. && $(PYTHON) -B tools/prayers_to_header.py | cmp - app/prayer_texts.h
+	cd .. && $(PYTHON) -B tools/lectionary/pack.py --output tests/.build/lectionary_data.h
+	cmp .build/lectionary_data.h ../app/lectionary_data.h
 
 calendar: .build/calendar .build/calendar-cases.txt
 	.build/calendar fixtures/us_observances.tsv < .build/calendar-cases.txt

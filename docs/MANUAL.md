@@ -14,7 +14,7 @@ may differ from midnight. Check the date again at power-on.
 
 ![Today on All Souls’ Day](screens/today.png)
 
-Press **SCL (SEL)** to cycle the four modes. Press **HOME** to return to Missa.
+Press **SCL (SEL)** to cycle the five modes. Press **HOME** to return to Missa.
 The top of each screen shows the selected date and observance. The rose
 window follows its liturgical colour. Press **SAVE** to keep your settings
 and Rosary position for the next power-on. [Full control map](CONTROLS.md)
@@ -77,3 +77,25 @@ to page through a prayer opened for reading before pressing **PLAY**.
 ![An open page of the Apostles’ Creed](screens/rosarium-prayer-text.png)
 
 ![A gold dot following the words of the Our Father](screens/rosarium-listening.png)
+
+## Lectio
+
+Turn **KNOB 1** to change the date. Lectio shows the First Reading, Psalm,
+Second Reading when assigned, and Gospel for every day in the 2026–2030
+U.S. calendar. Turn **KNOB 2** to browse observances sharing the day.
+Optional memorials show the weekday readings first. Press **EDIT** when
+the screen offers other readings. Turn **SELECT** when the references
+continue on another page.
+
+Press **PLAY** when Lectio offers the Gospel. Read at your own pace with
+**SELECT** to turn pages. **SCL (SEL)** also advances one page while the
+Gospel is open. Press **PLAY** again to return to the references. If Lectio
+sends you to a Catholic missal, look up the Gospel by the reference shown.
+
+The bundled text is the Douay-Rheims (Challoner revision). Where the supplied
+lectionary selects a short form, Lectio gives that form in full. Psalms are
+shown by chapter. See the [lectionary notes](../data/lectionary/SOURCES.md)
+for the Mass forms, alternate references and verse numbering.
+
+![Lectio references for the First Sunday of Advent](screens/lectio-sunday.png)
+![First Gospel page for the First Sunday of Advent](screens/lectio-gospel-first.png)

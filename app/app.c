@@ -14,6 +14,7 @@
 #include "ave_regina_score.h"
 #include "regina_caeli_score.h"
 #include "voice_player.h"
+#include "lectionary.h"
 #define MISSA_MAGIC 0x4153534Du
 typedef struct {
     uint32_t magic;
@@ -47,6 +48,33 @@ static uint8_t mystery_set;
 static unsigned calendar_choice;
 static uint8_t prayer_page;
 static bool prayer_text;
+enum { MODE_LECTIO = 4, MODE_COUNT };
+static unsigned lectio_page, lectio_last_page, lectio_gospel;
+static unsigned lectio_variant;
+static char lectio_text[MISSA_GOSPEL_BUFFER];
+
+static void lectio_reset(void)
+{
+    lectio_page = lectio_last_page = lectio_gospel = lectio_variant = 0;
+}
+
+static unsigned lectio_reading(unsigned variant)
+{
+    const uint16_t *day = missa_lectionary_day(settings.year, settings.month, settings.day, calendar_choice);
+    if (!day) return 0;
+    unsigned primary = day[0];
+    if (variant == 1) return day[1];
+    if (variant) return missa_readings[primary].alternate;
+    return primary;
+}
+
+static void lectio_turn(int delta)
+{
+    if (!delta) return;
+    lectio_page = (unsigned)clamp((int)lectio_page + clamp(delta, -32767, 32767),
+                                 0, (int)lectio_last_page);
+    redraw = 1;
+}
 static missa_speech speech;
 static volatile unsigned speech_request;
 static volatile uint32_t speech_clock;
@@ -80,6 +108,7 @@ static void date_changed(uint32_t now)
     date_changed_at = now;
     date_pending = true;
     calendar_choice = 0;
+    lectio_reset();
     board_dirty = true;
     redraw = 1;
 }
@@ -220,7 +249,7 @@ void app_init(void)
         loaded.magic == MISSA_MAGIC && loaded.year >= 1900 && loaded.year <= 2199 &&
         loaded.month >= 1 && loaded.month <= 12 && loaded.day >= 1 &&
         loaded.day <= missa_days_in_month(loaded.year, loaded.month) &&
-        loaded.mode <= 3 && loaded.tone <= 2) {
+        loaded.mode < MODE_COUNT && loaded.tone <= 2) {
         settings = loaded;
         if (count == legacy_size) {
             settings.version = 1;
@@ -234,6 +263,7 @@ void app_init(void)
     choosing_date = true;
     date_pending = false;
     calendar_choice = 0;
+    lectio_reset();
     all_souls_black = false;
     board_dirty = true;
     redraw = 1;
@@ -368,7 +398,7 @@ static void input(void) {
         redraw |= settings.mode==2;
     }
     int32_t score_delta = plat_enc(EN_K1);
-    if (score_delta && settings.mode == 0) {
+    if (score_delta && (settings.mode == 0 || settings.mode == MODE_LECTIO)) {
         int step = score_delta > 0 ? 1 : -1;
         while (score_delta) { date_step(step, now); score_delta -= step; }
     }
@@ -390,15 +420,17 @@ static void input(void) {
         redraw = 1;
     }
 #endif
-    if (settings.mode == 1 && option_delta) {
+    if ((settings.mode == 1 || settings.mode == MODE_LECTIO) && option_delta) {
         unsigned count = missa_calendar_choices(settings.year, settings.month, settings.day);
         if (count > 1) {
             calendar_choice = (unsigned)((int)calendar_choice + option_delta % (int)count + (int)count) % count;
+            lectio_reset();
             board_dirty = true;
         }
     }
     (void)plat_enc(EN_K3);(void)plat_enc(EN_K4);
     if (settings.mode==1 && d) { int step=d>0?1:-1;while(d){date_step(step, now);d-=step;} }
+    else if (settings.mode == MODE_LECTIO) lectio_turn(d);
     else if (settings.mode == 3 && prayer_text && d) {
         prayer_page = (uint8_t)clamp((int)prayer_page + d, 0, 15);
         redraw = 1;
@@ -408,12 +440,31 @@ static void input(void) {
         redraw |= settings.rosary_pos!=next_pos;
         settings.rosary_pos=next_pos;
     } else if(d) {
-        uint8_t next_mode=(uint8_t)clamp((int)settings.mode+d,0,3);
+        uint8_t next_mode=(uint8_t)clamp((int)settings.mode+d,0,MODE_COUNT-1);
         redraw |= settings.mode!=next_mode;
         settings.mode=next_mode;
     }
     if (pressed & (1u<<B_HOME)) {redraw |= settings.mode!=0;settings.mode=0;}
-    if (pressed & (1u<<B_SEL)) {settings.mode=(settings.mode+1u)%4u;redraw=1;}
+    if (pressed & (1u<<B_SEL)) {
+        if (settings.mode == MODE_LECTIO && lectio_gospel) lectio_turn(1);
+        else settings.mode = (settings.mode + 1u) % MODE_COUNT;
+        redraw = 1;
+    }
+    if (settings.mode != old_mode) lectio_reset();
+    if (settings.mode == MODE_LECTIO && (pressed & (1u << B_EDIT)) && !lectio_gospel) {
+        unsigned next = (lectio_variant + 1) % 3;
+        while (next && !lectio_reading(next))
+            next = (next + 1) % 3;
+        lectio_variant = next;
+        lectio_page = lectio_last_page = 0;
+        redraw = 1;
+    }
+    if (settings.mode == MODE_LECTIO && (pressed & (1u << B_PLAY))) {
+        lectio_gospel = lectio_gospel ? 0 : missa_readings[lectio_reading(lectio_variant)].gospel;
+        if (lectio_gospel) missa_gospel_decode(lectio_gospel, lectio_text);
+        lectio_page = lectio_last_page = 0;
+        redraw = 1;
+    }
     if (pressed & (1u<<B_EDIT)) {
         if (settings.mode==1 && settings.month==11 && settings.day==2) {
             all_souls_black = !all_souls_black;

@@ -5,7 +5,7 @@
 | KNOB 1 / 2 / 3 | Today | Set the day, month and year (1900–2199). |
 | PLAY or SEL | Today | Confirm the date and open Missa. |
 | HOME | After Today | Return to Missa. |
-| SCL (SEL) | After Today | Cycle Missa, Calendarium, Cantus and Rosarium. |
+| SCL (SEL) | After Today | Cycle Missa, Calendarium, Cantus, Rosarium and Lectio. In the Gospel, advance one page. |
 | KNOB 1 | Missa | Turn the date one day per detent, back or forward. |
 | SAVE | After Today | Save your settings, including the score, tempo, part, sound, mystery selection and Rosary position. |
 | FX | After Today | Cycle organ, choir and bell sounds. |
@@ -27,6 +27,11 @@
 | GLO | Rosarium | Open or close the text of the current prayer. |
 | EDIT | Rosarium | Cycle the mystery sets. |
 | ENV | Rosarium | Return to the mystery set for the selected date. |
+| KNOB 1 | Lectio | Move the date one day per detent. |
+| KNOB 2 | Lectio | Browse observances sharing the date. |
+| EDIT | Lectio references | Show the other readings when offered. |
+| PLAY | Lectio | Open the Gospel when offered. Press again to return to references. |
+| SELECT | Lectio | Turn pages back or forward. |
 
 The date only changes by turning an encoder. OCT− / OCT+ do not change it.
 LFO, ARP, OCT− / OCT+ and KNOB 4 are unused (hold OCT− at power-on for USB rescue).

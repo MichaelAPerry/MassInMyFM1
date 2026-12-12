@@ -98,7 +98,10 @@ for year in range(2026, 2031):
     for iso_date, events in itertools.groupby(days, key=lambda e: e["date"][:10]):
         date = datetime.date.fromisoformat(iso_date)
         index = (year - 2026) * 372 + (date.month - 1) * 31 + date.day - 1
-        events = us_options(list(events), date)
+        # The 3 June 2016 decree raised Mary Magdalene to a white Feast.
+        events = [dict(e, grade=4, color=["white"]) if e["event_key"] == "StMaryMagdalene" else e
+                  for e in events]
+        events = us_options(events, date)
         events.sort(key=lambda e: (-e["grade"], e["event_key"].startswith("SatMemBVM")))
         for event in events:
             name = display_name(event["name"])

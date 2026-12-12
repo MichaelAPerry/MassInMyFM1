@@ -52,6 +52,10 @@ int main(int argc, char **argv)
     assert(missa_calendar_choices(2026, 6, 13) == 4);
     assert(strcmp(missa_calendar_choice(2030, 11, 3, 0, false).rank, "Sunday") == 0);
     assert(missa_calendar_weekday(2026, 11, 3) == 1);
+    o = missa_calendar_choice(2026, 7, 22, 0, false);
+    assert(strcmp(o.name, "Saint Mary Magdalene") == 0);
+    assert(strcmp(o.rank, "Feast") == 0 && o.color == MISSA_WHITE);
+    assert(strcmp(missa_calendar_choice(2029, 7, 22, 0, false).rank, "Sunday") == 0);
     assert(argc == 2);
     FILE *fixture = fopen(argv[1], "r");
     assert(fixture);

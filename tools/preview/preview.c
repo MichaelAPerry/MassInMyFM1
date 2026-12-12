@@ -604,6 +604,44 @@ int main(int argc, char **argv)
     app_frame();
 
     choosing_date = false;
+    settings.year = 2026;
+    settings.month = 11;
+    settings.day = 3;
+    date_changed(plat_ms());
+    tap(B_SEL);
+    assert(settings.mode == MODE_LECTIO && !lectio_gospel);
+    shot(dir, "lectio-weekday");
+    tap(B_PLAY);
+    assert(!lectio_gospel);
+    turn(EN_K2, 1);
+    assert(calendar_choice == 1 && lectio_reading(0));
+    turn(EN_K1, 26);
+    assert(settings.day == 29 && calendar_choice == 0);
+    shot(dir, "lectio-sunday");
+    tap(B_PLAY);
+    assert(lectio_gospel && lectio_page == 0 && lectio_last_page > 1);
+    shot(dir, "lectio-gospel-first");
+    tap(B_SEL);
+    assert(lectio_page == 1 && settings.day == 29 && settings.mode == MODE_LECTIO);
+    turn(EN_SELECT, 100);
+    assert(lectio_page == lectio_last_page);
+    shot(dir, "lectio-gospel-last");
+    tap(B_PLAY);
+    assert(!lectio_gospel && lectio_page == 0);
+
+    settings.month = 5;
+    settings.day = 1;
+    date_changed(plat_ms());
+    app_frame();
+    assert(lectio_reading(1) && lectio_reading(0) != lectio_reading(1));
+    tap(B_EDIT);
+    assert(lectio_variant == 1);
+    tap(B_EDIT);
+    assert(lectio_variant == 0);
+
+    settings.mode = MODE_LECTIO;
+    unsigned reading_pages = 0, gospel_pages = 0;
+    choosing_date = false;
     for (int year = 2026; year <= 2030; ++year)
         for (int month = 1; month <= 12; ++month)
             for (int day = 1; day <= missa_days_in_month(year, month); ++day) {
@@ -620,8 +658,35 @@ int main(int argc, char **argv)
                     church_body(0, 0);
                     check_layout("Today title sweep");
                     choosing_date = false;
+                    calendar_choice = choice;
+                    assert(lectio_reading(0));
+                    for (lectio_variant = 0; lectio_variant < 3; ++lectio_variant) {
+                        if (!lectio_reading(lectio_variant)) continue;
+                        for (lectio_page = 0; ; ++lectio_page) {
+                            church_board();
+                            church_body(0, 0);
+                            check_layout("Lectio references sweep");
+                            ++reading_pages;
+                            if (lectio_page == lectio_last_page) break;
+                        }
+                    }
+                    lectio_variant = 0;
                 }
             }
+    church_board();
+    for (lectio_gospel = 1; lectio_gospel < MISSA_COUNT(missa_gospels); ++lectio_gospel) {
+        missa_gospel_decode(lectio_gospel, lectio_text);
+        assert(strlen(lectio_text) == missa_gospels[lectio_gospel].length);
+        for (lectio_page = 0; ; ++lectio_page) {
+            church_body(0, 0);
+            check_layout("Lectio Gospel sweep");
+            ++gospel_pages;
+            if (lectio_page == lectio_last_page) break;
+        }
+    }
+    printf("Lectio: %u references pages and %u Gospel pages checked\n", reading_pages, gospel_pages);
+    lectio_reset();
+    settings.mode = 3;
     unsigned heard = 0;
     for (mystery_set = 0; mystery_set < 4; ++mystery_set)
         for (settings.rosary_pos = 0; settings.rosary_pos < missa_rosary_length(1); ++settings.rosary_pos) {

@@ -683,6 +683,44 @@ static void church_heard_prayer(const missa_recording *recording)
                             active, time, 80, CHURCH_PRAYER_Y + CHURCH_PRAYER_STEP * (int)i, lines[i]);
 }
 
+/* Shared line wrapping for prayers, Gospel pages and citations. */
+static const char *church_read_line(const char *text, char line[64], int limit)
+{
+    unsigned length = 0, split = 0;
+    int width = 0;
+    while (text[length] && length < 63) {
+        if (text[length] == ' ') split = length;
+        width += FONT_XS.adv[(unsigned char)text[length] - FONT_XS.first];
+        if (width > limit) break;
+        ++length;
+    }
+    if (text[length] && split) length = split;
+    memcpy(line, text, length);
+    line[length] = 0;
+    text += length;
+    while (*text == ' ') ++text;
+    return text;
+}
+
+static unsigned church_read_page(const char *text, unsigned *page, bool count_all)
+{
+    char rows[CHURCH_PRAYER_ROWS][64];
+    unsigned current = 0;
+    for (;;) {
+        unsigned count = 0;
+        while (*text && count < CHURCH_PRAYER_ROWS)
+            text = church_read_line(text, rows[count++], 174);
+        if (current == *page || (current < *page && !*text)) {
+            *page = current;
+            for (unsigned i = 0; i < count; ++i)
+                church_center(CHURCH_PRAYER_Y + CHURCH_PRAYER_STEP * (int)i, &FONT_XS, rows[i], CHURCH_INK);
+            if (!count_all) return current + (*text != 0);
+        }
+        if (!*text) return current;
+        ++current;
+    }
+}
+
 static void church_prayer_text(void)
 {
     const char *name = missa_rosary_prayer(settings.rosary_pos, 1);
@@ -710,42 +748,86 @@ static void church_prayer_text(void)
         return;
     }
 
-    enum { ROWS = CHURCH_PRAYER_ROWS };
-    char rows[ROWS][64];
-    unsigned page = 0, row = 0;
-    while (*text) {
-        if (row == ROWS) {
-            if (page == prayer_page) break;
-            ++page;
-            row = 0;
-        }
-        unsigned len = 0, split = 0;
-        int width = 0;
-        while (text[len] && len + 1 < sizeof rows[0]) {
-            if (text[len] == ' ') split = len;
-            width += FONT_XS.adv[(unsigned char)text[len] - FONT_XS.first];
-            if (width > 174) break;
-            ++len;
-        }
-        if (text[len] && split) len = split;
-        memcpy(rows[row], text, len);
-        rows[row++][len] = 0;
-        text += len;
-        if (*text == ' ') ++text;
-    }
+    unsigned page = prayer_page;
+    unsigned last = church_read_page(text, &page, false);
     prayer_page = (uint8_t)page;
-    for (unsigned i = 0; i < row; ++i)
-        church_center(CHURCH_PRAYER_Y + CHURCH_PRAYER_STEP * (int)i, &FONT_XS, rows[i], CHURCH_INK);
-    if (page || *text) {
+    if (page || last) {
         char number[] = "Page 0";
-        church_digits(number + 5, 1, page + 1);
+        church_digits(number + 5, 1, prayer_page + 1);
         church_center(123, &FONT_XS, number, CHURCH_MUTED);
     }
 }
 
+static void church_page_number(unsigned page, unsigned last, int x, int y)
+{
+    char number[] = "00/00";
+    church_digits(number, 2, page + 1);
+    church_digits(number + 3, 2, last + 1);
+    if (last < 9) {
+        number[2] = '/';
+        number[3] = number[4];
+        number[4] = 0;
+    }
+    cv_text(x, y, &FONT_XS, number + (page < 9), CHURCH_MUTED);
+}
+
+static void church_gospel(void)
+{
+    const char *ref = missa_reference_text + missa_gospels[lectio_gospel].ref;
+    church_center(21, &FONT_XS, ref, CHURCH_INK);
+    lectio_last_page = church_read_page(lectio_text, &lectio_page, true);
+    church_page_number(lectio_page, lectio_last_page, 34, 123);
+    church_center(123, &FONT_XS,
+                  lectio_page < lectio_last_page ? "SELECT to turn" : "PLAY to return", CHURCH_BRASS);
+}
+
+static void church_lectio(void)
+{
+    static const char *const labels[] = {"First Reading", "Psalm", "Second Reading", "Gospel"};
+    const missa_reading *reading = &missa_readings[lectio_reading(lectio_variant)];
+    if (reading == missa_readings) {
+        church_center(52, &FONT_XS, "2026 to 2030 readings", CHURCH_INK);
+        church_center(123, &FONT_XS, "Read in a Catholic missal", CHURCH_MUTED);
+        return;
+    }
+    enum { ROWS = 5 };
+    unsigned page = 0, row = 0;
+    for (unsigned field = 0; field < MISSA_COUNT(labels); ++field) {
+        const char *ref = missa_reference_text + reading->ref[field];
+        if (!*ref) continue;
+        bool first = true;
+        while (*ref) {
+            if (row == ROWS) {
+                ++page;
+                row = 0;
+            }
+            char line[64];
+            ref = church_read_line(ref, line, 91);
+            if (page == lectio_page) {
+                int y = 23 + 16 * (int)row;
+                if (first || !row) cv_text(33, y, &FONT_XS, labels[field], CHURCH_MUTED);
+                cv_text(117, y, &FONT_XS, line, CHURCH_INK);
+            }
+            ++row;
+            first = false;
+        }
+    }
+    lectio_last_page = page;
+    bool alternate = lectio_reading(1) || lectio_reading(2);
+    if (page) {
+        church_page_number(lectio_page, page, 33, 4);
+        cv_text(33, 105, &FONT_XS, "Turn SELECT", CHURCH_MUTED);
+        if (alternate) cv_text(130, 105, &FONT_XS, "EDIT for others", CHURCH_MUTED);
+    } else if (alternate) {
+        church_center(105, &FONT_XS, "EDIT for other readings", CHURCH_MUTED);
+    }
+    church_center(123, &FONT_XS,
+                  reading->gospel ? "PLAY to read Gospel" : "Read in a Catholic missal", CHURCH_BRASS);
+}
+
 static void church_body(unsigned cursor, unsigned status)
 {
-    static const char *const modes[] = {"Missa", "Calendarium", "Cantus", "Rosarium"};
+    static const char *const modes[] = {"Missa", "Calendarium", "Cantus", "Rosarium", "Lectio"};
     cv_begin(240, CHURCH_BODY_ROWS, CHURCH_WALL);
     church_masonry(CHURCH_BOARD_ROWS, CHURCH_BODY_ROWS, day_observance.color);
     church_rule(0);
@@ -767,7 +849,12 @@ static void church_body(unsigned cursor, unsigned status)
         cv_blit(0, CHURCH_BOARD_ROWS);
         return;
     }
-    church_center(3, &FONT_B, modes[settings.mode], CHURCH_BRASS);
+    const char *title = modes[settings.mode];
+    if (settings.mode == MODE_LECTIO) {
+        if (lectio_gospel) title = "Gospel";
+        else if (lectio_variant) title = "Other readings";
+    }
+    church_center(3, &FONT_B, title, CHURCH_BRASS);
     switch (settings.mode) {
     case 0: church_altar(); break;
     case 1: church_calendar_body(); break;
@@ -775,6 +862,10 @@ static void church_body(unsigned cursor, unsigned status)
     case 3:
         if (prayer_text) church_prayer_text();
         else church_rosary();
+        break;
+    case MODE_LECTIO:
+        if (lectio_gospel) church_gospel();
+        else church_lectio();
         break;
     }
     cv_blit(0, CHURCH_BOARD_ROWS);

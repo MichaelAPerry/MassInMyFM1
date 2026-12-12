@@ -69,8 +69,7 @@ choice (or a long and a short form: `Rom 5:12-19 or 5:12, 17-19`). Abbreviations
   Gospel: the firmware author may prefer to compose it that way.) For the other 17 saints with `use: listed` the
   Lectionary prints readings at the saint's date, most of them cross-references into the Commons; the weekday key is
   primary and the saint's key is the alternate.
-* The firmware's rank for Saint Mary Magdalene (Jul 22) is "Memorial"; since 2016 it is a Feast. Her key `S603` is
-  treated as proper regardless.
+* Saint Mary Magdalene (Jul 22) is a Feast. Her key `S603` supplies the proper readings.
 * All Souls (`S668`): the Lectionary offers 3 to 20 options per reading; `r1/ps/r2/g` list them all, the Gospel text
   file holds the first (Mt 5:1-12a).
 
@@ -139,7 +138,6 @@ choice (or a long and a short form: `Rom 5:12-19 or 5:12, 17-19`). Abbreviations
 * Dates 2029-2030 are covered by the same logic; the independent check covers 2026-2028 only. The firmware's own 2029-2030
   observance table is a projection (see `docs/RESEARCH-CALENDAR.md`); if a later USCCB edition moves a solemnity, the day
   still resolves because keys follow observance names and dates, not a fixed table.
-* Possible firmware data issue noticed, not changed: Saint Mary Magdalene is graded Memorial, a Feast since 2016.
 * Where Catholic Gallery and Felix Just disagree is recorded above; no disagreement was found in Lectionary numbers.
 
 ## Regenerate

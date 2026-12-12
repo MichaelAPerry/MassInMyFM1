@@ -18,3 +18,13 @@
 Full texts for MPL-2.0, Apache-2.0, GPL-3.0 and CC0 are in
 [LICENSES](LICENSES/). The stock V15 package is obtained separately
 from its vendor.
+
+## Scripture and lectionary references
+
+Lectio uses the public-domain *Douay-Rheims Bible*, Bishop Challoner’s
+revision, from Project Gutenberg eBook #1581, transcribed by Dennis McCarthy
+and Tad Book. [Project Gutenberg #1581](https://www.gutenberg.org/ebooks/1581)
+
+Reading references are factual book, chapter and verse citations drawn from
+Felix Just, S.J.’s *Catholic Lectionary Website*. Scripture prose in Lectio
+comes from the Douay-Rheims. [Catholic Lectionary Website](https://catholic-resources.org/Lectionary/) · [Source notes](data/lectionary/SOURCES.md)

@@ -4,6 +4,10 @@ MISSA is a development build. Physical FM-1 validation is pending. Back up
 anything you wish to keep. Use a direct USB data connection and leave any
 bootloader update option off.
 
+The first installation of the version that adds Lectio starts from default
+settings. At startup, set and confirm the date on the Today screen. Subsequent
+starts use the settings saved by this version.
+
 ## Get a package
 
 Run `native/build.sh` to create `build/missa.fwsc`. The same directory
